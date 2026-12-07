@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme static {
+  /* Font from Figma: Poppins */
+  --font-sans: 'Poppins', sans-serif;
+  --font-inter: 'Inter', sans-serif;
+
+  /* Brand palette (navy to blue from the Figma header) */
+  --color-brand-50:  #f2f5f8;  /* page background */
+  --color-brand-100: #e8eef6;  /* icon circles */
+  --color-brand-200: #dce3ec;  /* borders, empty progress track */
+  --color-brand-300: #b7c7dc;
+  --color-brand-400: #5a85b3;
+  --color-brand-500: #2f5d8c;  /* primary: links, progress fill */
+  --color-brand-600: #274f7a;
+  --color-brand-700: #153a6e;  /* active tab, gradient middle */
+  --color-brand-800: #10285a;
+  --color-brand-900: #0b153b;  /* headings, gradient start */
+  --color-brand-950: #070e29;
+
+  /* Extra Pocketly colors */
+  --color-muted-text: #5c6784;  /* secondary text */
+  --color-money-in:   #15803d;  /* +₱1,000.00 */
+  --color-money-in-bg:#e6f4ea;
+  --color-cap-fill:   #8fd4a8;  /* daily cap bar */
+}
+
+:root {
+  --ui-bg: #f2f5f8;
+}
+
+/* The gradient behind the balance header */
+.balance-card {
+  background: linear-gradient(90deg, #0b1f3b 0%, #153a6e 74.5%, #2f5d8c 100%);
+  box-shadow: 0 4px 5px rgba(0, 0, 0, 0.25);
+}

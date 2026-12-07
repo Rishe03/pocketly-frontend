@@ -1,0 +1,53 @@
+const pad = (n: number) => String(n).padStart(2, '0')
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+export const toISODate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+export const todayISO = () => toISODate(new Date())
+
+// 'YYYY-MM-DDTHH:mm' in the device's local time
+export const nowISO = () => {
+  const d = new Date()
+  return `${toISODate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+const parseISODate = (iso: string) => {
+  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+const parseISODateTime = (iso: string) => {
+  const [datePart = '', timePart = '00:00'] = iso.split('T')
+  const [y = 0, m = 1, d = 1] = datePart.split('-').map(Number)
+  const [h = 0, min = 0] = timePart.split(':').map(Number)
+  return new Date(y, m - 1, d, h, min)
+}
+
+const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+const longDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
+export const formatMonthDay = (iso: string) => monthDay.format(parseISODate(iso)) // Oct 12
+export const formatLongDate = (iso: string) => longDate.format(parseISODate(iso)) // Dec 15, 2026
+
+// Oct 17, 21:56
+export const formatDateTime = (iso: string) => {
+  const d = parseISODateTime(iso)
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getHours()}:${pad(d.getMinutes())}`
+}
+
+// Today, 9:08 (otherwise like formatDateTime)
+export const formatAuditTime = (iso: string) => {
+  if (iso.slice(0, 10) !== todayISO()) return formatDateTime(iso)
+  const d = parseISODateTime(iso)
+  return `Today, ${d.getHours()}:${pad(d.getMinutes())}`
+}
+
+// 13:00 today, Yesterday, or Oct 18
+export const formatNotificationTime = (iso: string) => {
+  const d = parseISODateTime(iso)
+  const day = iso.slice(0, 10)
+  if (day === todayISO()) return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (day === toISODate(yesterday)) return 'Yesterday'
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}`
+}
