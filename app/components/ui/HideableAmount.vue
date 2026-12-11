@@ -1,12 +1,16 @@
 <script setup lang="ts">
-defineProps<{ amount: number }>()
+// whole: show ₱23,750 instead of ₱23,750.00 when there are no centavos (PocketsSummary, per Figma)
+const props = withDefaults(defineProps<{ amount: number, whole?: boolean }>(), { whole: false })
+const text = computed(() =>
+  props.whole && Number.isInteger(roundPeso(props.amount)) ? formatPeso(props.amount, { decimals: 0 }) : formatPeso(props.amount)
+)
 const hidden = ref(false)
 </script>
 
 <template>
   <div class="flex items-center gap-3">
     <p class="font-inter text-[30px] font-bold text-white lg:text-5xl">
-      {{ hidden ? '₱••••' : formatPeso(amount) }}
+      {{ hidden ? '₱••••' : text }}
     </p>
     <button
       type="button"

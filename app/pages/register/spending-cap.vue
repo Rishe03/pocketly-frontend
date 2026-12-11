@@ -9,10 +9,8 @@ definePageMeta({
   }
 })
 
-// Cap limits (my addition, not in Figma). Keep the error text below in sync.
-const MIN_CAP = 100
-const MAX_CAP = 500_000
-const CAP_ERROR = 'Enter an amount from ₱100 to ₱500,000.'
+// Same cap limits as Settings and Insights (utils/limits.ts)
+const CAP_ERROR = `Enter an amount from ${formatPesoTrim(CAP_MIN)} to ${formatPesoTrim(CAP_MAX)}.`
 
 const registration = useRegistrationStore()
 
@@ -28,7 +26,7 @@ const pesoFormat = new Intl.NumberFormat('en-PH', {
 })
 const amount = computed(() => cents.value / 100)
 const display = computed(() => pesoFormat.format(amount.value))
-const amountValid = computed(() => amount.value >= MIN_CAP && amount.value <= MAX_CAP)
+const amountValid = computed(() => amount.value >= CAP_MIN && amount.value <= CAP_MAX)
 const canContinue = computed(
   () => choice.value === 'none' || (choice.value === 'own' && amountValid.value)
 )
@@ -46,7 +44,7 @@ watch(choice, () => {
 function onAmountInput(e: Event) {
   const el = e.target as HTMLInputElement
   const digits = el.value.replace(/\D/g, '').slice(0, 9)
-  cents.value = Math.min(Number(digits || '0'), MAX_CAP * 100)
+  cents.value = Math.min(Number(digits || '0'), CAP_MAX * 100)
   showError.value = false
   el.value = display.value
   el.setSelectionRange(el.value.length, el.value.length)

@@ -1,3 +1,5 @@
+import { addDaysISO, daysBetweenISO, todayISO } from '~/utils/dates'
+
 export interface PocketActivity {
   id: string
   type: 'opening' | 'allocation' | 'withdrawal'
@@ -28,6 +30,12 @@ export interface Transaction {
   reference?: string // cash-in and cash-out requests, e.g. PKT-4816-7730
   mobile?: string // the Pocketly number the request was made for
   balanceAfter?: number // Main Balance right after a completed cash-in
+  sourceId?: string // cash-out: 'main' or a pocket id
+  fromMain?: boolean // counts toward the daily cap
+  bankId?: string // bank transfers: the partner bank
+  fee?: number // pesos taken on top of the amount (bank fee)
+  peerName?: string // transfers: the other person's full name
+  peerMobile?: string // transfers: the other person's number (10 digits)
 }
 
 export interface AppNotification {
@@ -50,6 +58,8 @@ export interface AuditLog {
 
 export interface AccountData {
   balance: number
+  dailyCap: number | null // pesos, null = no cap
+  profile: { email: string, mpinUpdated: string, requireMpin: boolean } // mpinUpdated is 'YYYY-MM-DD' or ''
   pockets: Pocket[]
   transactions: Transaction[]
   notifications: AppNotification[]
@@ -58,12 +68,43 @@ export interface AccountData {
 
 const IP = '192.168.254.100'
 
+// The Figma demo data is dated around Oct 20, 2026. So that a demo on any later day still shows
+// recent activity (30-day overview, Insights chart) and a Locked pocket, every seed date is moved
+// forward by the days since then. Dates never land after today, except lock dates.
+// Computed in this one place; it only changes at midnight, so server and browser agree.
+const SEED_ANCHOR = '2026-10-20'
+
+function shiftSeed(data: AccountData): AccountData {
+  const today = todayISO()
+  const offset = Math.max(0, daysBetweenISO(SEED_ANCHOR, today))
+  if (offset === 0) return data
+  const day = (iso: string) => {
+    const moved = addDaysISO(iso, offset)
+    return moved > today ? today : moved
+  }
+  const at = (iso: string) => `${day(iso.slice(0, 10))}${iso.slice(10)}`
+  return {
+    ...data,
+    profile: { ...data.profile, mpinUpdated: data.profile.mpinUpdated ? day(data.profile.mpinUpdated) : '' },
+    pockets: data.pockets.map(p => ({
+      ...p,
+      lockUntil: p.lockUntil ? addDaysISO(p.lockUntil, offset) : null,
+      activity: p.activity.map(a => ({ ...a, date: day(a.date) }))
+    })),
+    transactions: data.transactions.map(t => ({ ...t, at: at(t.at) })),
+    notifications: data.notifications.map(n => ({ ...n, at: at(n.at) })),
+    auditLogs: data.auditLogs.map(a => ({ ...a, at: at(a.at) }))
+  }
+}
+
 // The demo customer starts with the data from the Figma design.
 // Everyone else (new sign-ups) starts empty.
 export const seedAccount = (mobile: string): AccountData =>
   mobile === '9171234567'
-    ? {
+    ? shiftSeed({
         balance: 4250.75,
+        dailyCap: 500,
+        profile: { email: 'ana.santos@example.com', mpinUpdated: '2026-10-27', requireMpin: true },
         pockets: [
           {
             id: 'tuition',
@@ -132,5 +173,13 @@ export const seedAccount = (mobile: string): AccountData =>
           { id: 'a5', kind: 'security', title: 'MPIN changed', ip: IP, at: '2026-10-03T07:11' },
           { id: 'a6', kind: 'signed-in', title: 'Signed in', ip: IP, at: '2026-10-01T07:19' }
         ]
+      })
+    : {
+        balance: 0,
+        dailyCap: null,
+        profile: { email: '', mpinUpdated: '', requireMpin: true },
+        pockets: [],
+        transactions: [],
+        notifications: [],
+        auditLogs: []
       }
-    : { balance: 0, pockets: [], transactions: [], notifications: [], auditLogs: [] }

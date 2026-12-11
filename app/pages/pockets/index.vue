@@ -23,7 +23,7 @@ function openAllocate(pocketId?: string) {
         <h1 class="text-[25px] font-semibold leading-tight text-brand-900">
           Goal Pockets
         </h1>
-        <p class="text-[10px] text-black/50">
+        <p class="text-[10px] text-black/65">
           Your savings envelopes, one goal each.
         </p>
       </div>

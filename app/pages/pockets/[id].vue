@@ -17,6 +17,7 @@ const pocket = computed(() => account.getPocket(String(route.params.id)))
 
 const allocateOpen = ref(false)
 const withdrawOpen = ref(false)
+const editOpen = ref(false)
 
 const percent = computed(() => {
   const p = pocket.value
@@ -76,12 +77,13 @@ const actionCls
         />
         {{ chip.text }}
       </span>
-      <!-- No Figma screen for editing yet, so this stays switched off -->
+      <!-- No Figma screen for editing: opens our own sheet -->
       <button
         type="button"
-        disabled
         aria-label="Edit pocket"
-        class="grid size-[34px] place-items-center rounded-full bg-[#e3e9f4] text-[#0b153b] disabled:cursor-default"
+        aria-haspopup="dialog"
+        class="grid size-[34px] place-items-center rounded-full bg-[#e3e9f4] text-[#0b153b] hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+        @click="editOpen = true"
       >
         <UIcon
           name="i-lucide-pencil"
@@ -268,6 +270,15 @@ const actionCls
       <FeaturesAllocateForm
         :pocket-id="pocket.id"
         @close="allocateOpen = false"
+      />
+    </UiBottomSheet>
+    <UiBottomSheet
+      v-model:open="editOpen"
+      label="Edit pocket"
+    >
+      <FeaturesEditPocketForm
+        :pocket-id="pocket.id"
+        @close="editOpen = false"
       />
     </UiBottomSheet>
     <UiBottomSheet

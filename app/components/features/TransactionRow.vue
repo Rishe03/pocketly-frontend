@@ -17,8 +17,8 @@ const statusStyle = {
   completed: { label: 'Completed', cls: 'bg-[#a8e0c0] text-[#0f5132]' },
   pending: { label: 'Pending', cls: 'bg-[#fff4db] text-[#6b4300]' },
   failed: { label: 'Failed', cls: 'bg-[#ffb4a8] text-[#7a1a12]' },
-  reversed: { label: 'Reversed', cls: 'bg-[#d9d9d9] text-black/50' },
-  cancelled: { label: 'Cancelled', cls: 'bg-[#d9d9d9] text-black/50' }
+  reversed: { label: 'Reversed', cls: 'bg-[#d9d9d9] text-black/70' },
+  cancelled: { label: 'Cancelled', cls: 'bg-[#d9d9d9] text-black/70' }
 } as const
 
 // Failed, reversed and cancelled amounts are crossed out and carry no sign
@@ -27,16 +27,21 @@ const amountText = computed(
   () => `${struck.value ? '' : props.tx.sign}${formatPesoExact(props.tx.amount)}`
 )
 
-const to = computed(() =>
-  props.tx.reference && props.tx.category === 'cash-in' ? `/cash-in/${props.tx.reference}` : undefined
-)
+const to = computed(() => {
+  const t = props.tx
+  if (!t.reference) return undefined
+  if (t.category === 'cash-in') return `/cash-in/${t.reference}`
+  if (t.sourceId !== undefined) return `/cash-out/${t.reference}` // cash-out or bank transfer
+  if (t.peerMobile && t.sign === '-') return `/transfer/${t.reference}`
+  return undefined
+})
 </script>
 
 <template>
   <component
     :is="to ? NuxtLink : 'div'"
     :to="to"
-    class="flex items-center gap-[11px] py-[10.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+    class="flex items-center gap-2.75 py-[10.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
   >
     <span class="grid size-[30px] shrink-0 place-items-center rounded-[10px] bg-[#e8eef7] text-[#4a5b73]">
       <UIcon

@@ -4,27 +4,31 @@ import { useAccountStore } from '~/stores/account'
 
 const auth = useAuthStore()
 const account = useAccountStore()
+const overview = useOverview()
 </script>
 
 <template>
   <div class="mx-auto w-full max-w-6xl pb-6 lg:px-10 lg:py-8">
+    <h1 class="sr-only">
+      Home
+    </h1>
     <FeaturesGreetingBar :name="auth.user?.name ?? 'User'" />
 
     <div class="lg:mt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
       <div>
         <FeaturesBalanceCard
           :balance="account.balance"
-          status="New account · Active"
+          :status="account.transactions.length ? 'Active' : 'New account · Active'"
         />
         <FeaturesQuickActions />
       </div>
       <div>
         <FeaturesOverviewCard
-          :acquired="0"
-          :savings="0"
-          :spending="0"
-          :spent-pct="0"
-          :saved-pct="0"
+          :acquired="overview.acquired"
+          :savings="overview.savings"
+          :spending="overview.spending"
+          :spent-pct="overview.spentPct"
+          :saved-pct="overview.savedPct"
         />
         <FeaturesRecentActivity />
       </div>

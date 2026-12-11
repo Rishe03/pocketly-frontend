@@ -25,8 +25,9 @@ const parseISODateTime = (iso: string) => {
 const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const longDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
-export const formatMonthDay = (iso: string) => monthDay.format(parseISODate(iso)) // Oct 12
-export const formatLongDate = (iso: string) => longDate.format(parseISODate(iso)) // Dec 15, 2026
+// formatMonthDay -> "Oct 12", formatLongDate -> "Dec 15, 2026" (kept off the export lines: the auto-import scanner misreads them)
+export const formatMonthDay = (iso: string) => monthDay.format(parseISODate(iso))
+export const formatLongDate = (iso: string) => longDate.format(parseISODate(iso))
 
 // Oct 17, 21:56
 export const formatDateTime = (iso: string) => {
@@ -51,3 +52,14 @@ export const formatNotificationTime = (iso: string) => {
   if (day === toISODate(yesterday)) return 'Yesterday'
   return `${MONTHS[d.getMonth()]} ${d.getDate()}`
 }
+
+// 'YYYY-MM-DD' moved by n days (n can be negative)
+export const addDaysISO = (iso: string, n: number) => {
+  const d = parseISODate(iso)
+  d.setDate(d.getDate() + n)
+  return toISODate(d)
+}
+
+// Whole days from one 'YYYY-MM-DD' to another (positive when `to` is later)
+export const daysBetweenISO = (from: string, to: string) =>
+  Math.round((parseISODate(to).getTime() - parseISODate(from).getTime()) / 86_400_000)

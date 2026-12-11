@@ -8,7 +8,7 @@ defineProps<{ name: string }>()
       {{ name.charAt(0) }}
     </div>
     <div class="flex-1 leading-tight">
-      <p class="text-xs font-medium text-black/50 lg:text-sm">
+      <p class="text-xs font-medium text-black/65 lg:text-sm">
         Good day,
       </p>
       <p class="text-xs font-bold text-brand-900 lg:text-base">

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { findMockUser } from '~/mocks/users'
+import { useAccountStore } from '~/stores/account'
 
 export interface SessionUser {
   name: string
@@ -48,6 +49,7 @@ export const useAuthStore = defineStore('auth', () => {
     const found = findMockUser(mobile, mpin)
 
     if (!found) {
+      useAccountStore().recordSignIn(mobile, false) // audit log, if the number belongs to someone
       failedAttempts.value += 1
       if (failedAttempts.value >= MAX_ATTEMPTS) {
         failedAttempts.value = 0
@@ -60,6 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
     failedAttempts.value = 0
     user.value = { name: found.name, mobile: found.mobile, role: found.role }
     lastMobile.value = found.mobile
+    useAccountStore().recordSignIn(found.mobile, true)
     return { ok: true }
   }
 

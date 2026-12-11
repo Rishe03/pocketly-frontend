@@ -252,7 +252,7 @@ const linkCls
           :class="primaryCls"
         >Make a new request</NuxtLink>
         <NuxtLink
-          to="/settings"
+          :to="{ path: '/support', query: { ref: String(route.params.ref) } }"
           :class="linkCls"
         >Contact support</NuxtLink>
       </template>

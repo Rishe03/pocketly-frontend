@@ -14,7 +14,10 @@ const emit = defineEmits<{ allocate: [] }>()
       <p class="text-[10px] font-semibold text-brand-50/80">
         Total saved in pockets
       </p>
-      <UiHideableAmount :amount="totalSaved" />
+      <UiHideableAmount
+        :amount="totalSaved"
+        whole
+      />
     </div>
 
     <div class="flex items-end justify-between">

@@ -3,10 +3,10 @@ import { useAccountStore } from '~/stores/account'
 
 definePageMeta({ layout: 'focus' })
 
-// Limits (my addition, not in Figma)
-const MIN_TARGET = 100
-const MAX_TARGET = 1_000_000
-const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} .,'&()-]*$/u
+// Limits shared with Edit pocket (utils/limits.ts, utils/pockets.ts)
+const MIN_TARGET = POCKET_TARGET_MIN
+const MAX_TARGET = POCKET_TARGET_MAX
+const NAME_PATTERN = POCKET_NAME_PATTERN
 const CHIPS = [100, 250, 500]
 
 const account = useAccountStore()
@@ -34,7 +34,7 @@ onMounted(() => {
   minDate.value = toDateInput(tomorrow)
 })
 
-const cleanName = computed(() => name.value.trim().replace(/\s+/g, ' '))
+const cleanName = computed(() => cleanPocketName(name.value))
 const target = computed(() => Number(targetText.value.replace(/,/g, '')) || 0)
 
 const errors = computed(() => {
@@ -193,7 +193,7 @@ const inputCls
         ref="nameInput"
         v-model="name"
         type="text"
-        maxlength="24"
+        :maxlength="POCKET_NAME_MAX"
         autocomplete="off"
         placeholder="Enter pocket name"
         :class="inputCls"

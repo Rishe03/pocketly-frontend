@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 import { useRegistrationStore } from '~/stores/registration'
+import { useAccountStore } from '~/stores/account'
+
+const account = useAccountStore()
 
 definePageMeta({
   layout: 'auth',
@@ -54,8 +57,11 @@ async function goHome() {
     mobile: registration.mobile,
     role: 'user'
   })
+  account.setDailyCap(registration.dailyCap)
+  account.setProfile({ email: registration.email, mpinUpdated: todayISO() })
   registration.reset() // wipes the sign-up draft
   await navigateTo('/')
+  account.setProfile({ email: registration.email, mpinUpdated: todayISO() })
 }
 </script>
 
