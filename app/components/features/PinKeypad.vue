@@ -12,7 +12,7 @@ const emit = defineEmits<{
 const rows = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
 
 const base
-  = 'flex h-[46px] cursor-pointer select-none items-center justify-center rounded-[10px] text-base font-semibold outline-none transition duration-75 focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50 lg:h-11 [@media(max-height:800px)]:lg:h-9'
+  = 'flex h-11.5 cursor-pointer select-none items-center justify-center rounded-[10px] text-base font-semibold outline-none transition duration-75 focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50 lg:h-11 [@media(max-height:800px)]:lg:h-9'
 
 const idle
   = 'bg-white text-brand-900 hover:bg-brand-100 active:scale-95 active:bg-brand-700 active:text-white lg:bg-brand-50 lg:hover:bg-brand-100 lg:active:bg-brand-700'
@@ -23,7 +23,7 @@ const keyClass = (key: string) => [base, props.pressed?.includes(key) ? down : i
 </script>
 
 <template>
-  <div class="grid grid-cols-3 gap-x-[19px] gap-y-[25px] lg:gap-y-3">
+  <div class="grid grid-cols-3 gap-x-4.75 gap-y-6.25 lg:gap-y-3">
     <template
       v-for="row in rows"
       :key="row.join()"

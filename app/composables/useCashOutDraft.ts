@@ -1,8 +1,11 @@
 export interface CashOutDraft {
-  sourceId: string // 'main' or a pocket id
+  sourceId: string // 'main' or a pocket id (bank transfers: always 'main')
   amount: number
   bankId: string // '' for a cashier cash-out
+  accountNo: string // bank transfers: the recipient's account number at that bank
+  accountName: string // bank transfers: the name on that account
 }
 
-export const useCashOutDraft = () =>
-  useState<CashOutDraft>('cash-out-draft', () => ({ sourceId: '', amount: 0, bankId: '' }))
+export const emptyCashOutDraft = (): CashOutDraft => ({ sourceId: '', amount: 0, bankId: '', accountNo: '', accountName: '' })
+
+export const useCashOutDraft = () => useState<CashOutDraft>('cash-out-draft', emptyCashOutDraft)

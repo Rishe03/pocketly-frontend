@@ -6,7 +6,7 @@ useIdleLogout()
 
 <template>
   <div class="min-h-dvh bg-brand-50">
-    <main class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col lg:min-h-0 lg:max-w-[480px] lg:py-10">
+    <main class="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col lg:min-h-0 lg:max-w-120 lg:py-10">
       <slot />
     </main>
   </div>

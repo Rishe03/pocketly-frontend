@@ -5,7 +5,7 @@ const { items, isActive } = useNavItems()
 <template>
   <nav
     aria-label="Main"
-    class="fixed inset-x-0 bottom-0 z-40 flex h-[60px] rounded-t-[15px] border border-brand-900/5 bg-white lg:hidden"
+    class="fixed inset-x-0 bottom-0 z-40 flex h-15 rounded-t-[15px] border border-brand-900/5 bg-white lg:hidden"
   >
     <NuxtLink
       v-for="item in items"
@@ -18,7 +18,7 @@ const { items, isActive } = useNavItems()
       <span
         class="flex shrink-0 items-center justify-center rounded-full"
         :class="isActive(item.to)
-          ? 'size-[60px] bg-gradient-to-b from-brand-900 to-brand-700 text-white shadow-lg'
+          ? 'size-15 bg-linear-to-b from-brand-900 to-brand-700 text-white shadow-lg'
           : 'size-6 text-brand-900'"
       >
         <UIcon
@@ -26,7 +26,7 @@ const { items, isActive } = useNavItems()
           :class="isActive(item.to) ? 'size-7' : 'size-6'"
         />
       </span>
-      <span class="text-[8px] font-medium text-brand-900/80">{{ item.label }}</span>
+      <span class="text-[10px] font-medium text-brand-900/80">{{ item.label }}</span>
     </NuxtLink>
   </nav>
 </template>

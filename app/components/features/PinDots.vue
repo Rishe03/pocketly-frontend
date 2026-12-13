@@ -4,7 +4,7 @@ withDefaults(defineProps<{ filled: number, total?: number }>(), { total: 4 })
 
 <template>
   <div
-    class="flex justify-center gap-[15px]"
+    class="flex justify-center gap-3.75"
     role="img"
     :aria-label="`${filled} of ${total} digits entered`"
   >

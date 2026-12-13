@@ -1,85 +1,77 @@
 <script setup lang="ts">
-import { findMockUserByMobile } from '~/mocks/users'
 import { useAccountStore } from '~/stores/account'
+import { shortName, formatAccountNumber } from '~/utils/names'
 
 definePageMeta({
   layout: 'focus',
   // Nothing to confirm: start from the beginning
   middleware: () => {
     const d = useTransferDraft().value
-    if (!d.toMobile || d.amount <= 0) return navigateTo('/transfer')
+    if (!d.toAccount || d.amount <= 0) return navigateTo('/transfer')
   }
 })
 
 const account = useAccountStore()
 const draft = useTransferDraft()
-const { check, locked, statusText } = useMpinCheck()
+const { run, locked, statusText } = useMpinCheck()
 
 const needsMpin = computed(() => account.requireMpin)
 const busy = ref(false)
-const failMessage = ref('')
-const shownMessage = computed(() => failMessage.value || statusText.value)
 
-const recipient = computed(() => findMockUserByMobile(draft.value.toMobile))
 const rows = computed(() => [
-  { label: 'To', value: shortName(recipient.value?.name ?? '') },
-  { label: 'Number', value: formatMobileFull(draft.value.toMobile) },
+  ...(draft.value.toName ? [{ label: 'To', value: shortName(draft.value.toName) }] : []),
+  { label: 'Account no.', value: formatAccountNumber(draft.value.toAccount) },
+  ...(draft.value.note ? [{ label: 'Note', value: draft.value.note }] : []),
   { label: 'Amount', value: formatPesoExact(draft.value.amount) },
   { label: 'Fee', value: 'Free' },
   { label: 'Total', value: formatPesoExact(draft.value.amount) }
 ])
 
-async function submit() {
-  const result = account.sendTransfer(draft.value.toMobile, draft.value.amount)
-  if (!result.ok) {
-    failMessage.value = result.message
-    reset()
-    busy.value = false
-    return
-  }
-  draft.value = { toMobile: '', amount: 0 }
-  await navigateTo(`/transfer/${result.reference}`)
-}
-
-async function onComplete(entered: string) {
+// The MPIN (when asked for) goes to the server inside the transfer request itself
+async function submit(mpin?: string) {
   busy.value = true
-  failMessage.value = ''
-  if (!(await check(entered))) {
+  const result = await run(() => account.sendTransfer({
+    accountNumber: draft.value.toAccount,
+    amount: draft.value.amount,
+    note: draft.value.note || undefined,
+    mpin
+  }))
+  if (!result) {
     reset()
     busy.value = false
     return
   }
-  await submit()
+  draft.value = { toAccount: '', toName: '', amount: 0, note: '' }
+  await navigateTo(`/transfer/${encodeURIComponent(result.reference)}`)
 }
 
 async function confirmWithoutMpin() {
-  busy.value = true
-  failMessage.value = ''
+  if (busy.value) return
   await submit()
 }
 
 const { pin, pressed, addDigit, deleteDigit, reset } = usePinInput({
   disabled: () => busy.value || locked.value || !needsMpin.value,
-  onComplete
+  onComplete: entered => submit(entered)
 })
 </script>
 
 <template>
   <div class="flex flex-1 flex-col">
-    <div class="pt-[12px]">
+    <div class="pt-3">
       <FeaturesScreenHeader
         title="Transfer"
         back-to="/transfer/amount"
         back-label="Back to the amount"
       >
-        <span class="mr-[8px] text-[10px] font-medium text-[#123a63]">Step 3 of 3</span>
+        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 3 of 3</span>
       </FeaturesScreenHeader>
     </div>
 
-    <h1 class="mt-[17px] pl-[21px] text-[23px] font-bold text-[#0a0a0a]">
+    <h1 class="mt-4.25 pl-5.25 text-[23px] font-bold text-[#0a0a0a]">
       {{ needsMpin ? 'Confirm with MPIN' : 'Confirm' }}
     </h1>
-    <p class="-mt-px pl-[21px] pr-[21px] text-[14px] text-[#4a5b73]">
+    <p class="-mt-px pl-5.25 pr-5.25 text-[14px] text-[#4a5b73]">
       {{ needsMpin ? 'Check the details, then enter your MPIN.' : 'Check the details, then confirm. MPIN is turned off in Settings.' }}
     </p>
 
@@ -87,23 +79,23 @@ const { pin, pressed, addDigit, deleteDigit, reset } = usePinInput({
       :rows="rows"
       md
       :row-height="42"
-      class="mt-[29px]"
+      class="mt-7.25"
     />
 
     <template v-if="needsMpin">
       <FeaturesPinDots
         :filled="pin.length"
         :total="4"
-        class="mt-[25px]"
+        class="mt-6.25"
       />
       <p
-        class="mt-[12px] min-h-[16px] px-[28px] text-center text-[9px] font-medium text-[#b3261e]"
+        class="mt-3 min-h-4 px-7 text-center text-[10px] font-medium text-[#b3261e]"
         aria-live="assertive"
         aria-atomic="true"
       >
-        {{ shownMessage }}
+        {{ statusText }}
       </p>
-      <div class="mt-auto px-[35px] pb-[62px] pt-4 lg:mt-8 lg:pb-0">
+      <div class="mt-auto px-8.75 pb-15.5 pt-4 lg:mt-8 lg:pb-0">
         <FeaturesPinKeypad
           :disabled="busy || locked"
           :pressed="pressed"
@@ -114,16 +106,16 @@ const { pin, pressed, addDigit, deleteDigit, reset } = usePinInput({
     </template>
     <template v-else>
       <p
-        class="mt-[16px] min-h-[16px] px-[28px] text-center text-[9px] font-medium text-[#b3261e]"
+        class="mt-4 min-h-4 px-7 text-center text-[10px] font-medium text-[#b3261e]"
         aria-live="assertive"
       >
-        {{ failMessage }}
+        {{ statusText }}
       </p>
-      <div class="mt-auto px-[58px] pb-[17px] pt-8 lg:mt-8">
+      <div class="mt-auto px-14.5 pb-4.25 pt-8 lg:mt-8">
         <button
           type="button"
           :disabled="busy"
-          class="flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99] disabled:opacity-60"
+          class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99] disabled:opacity-60"
           @click="confirmWithoutMpin"
         >
           Confirm

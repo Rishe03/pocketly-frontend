@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { useAccountStore } from '~/stores/account'
-import { useAuthStore } from '~/stores/auth'
-import { findMockUser } from '~/mocks/users'
 
 definePageMeta({
   layout: 'focus',
@@ -12,22 +10,12 @@ definePageMeta({
   }
 })
 
-const MAX_TRIES = 3
-const LOCK_SECONDS = 30
-
-const auth = useAuthStore()
 const account = useAccountStore()
 const { draft, title, fee, viaName } = useCashOutMode()
+const { run, locked, statusText } = useMpinCheck()
 
 const needsMpin = computed(() => account.requireMpin)
 const busy = ref(false)
-const attempts = ref(0)
-const lockLeft = ref(0)
-const message = ref('')
-const locked = computed(() => lockLeft.value > 0)
-const statusText = computed(() =>
-  locked.value ? `Too many attempts. Try again in ${lockLeft.value} seconds.` : message.value
-)
 
 const sourceName = computed(() =>
   draft.value.sourceId === 'main' ? 'Main Balance' : (account.getPocket(draft.value.sourceId)?.name ?? '')
@@ -35,82 +23,63 @@ const sourceName = computed(() =>
 const rows = computed(() => [
   { label: 'From', value: sourceName.value },
   { label: 'Via', value: viaName.value },
+  ...(draft.value.bankId
+    ? [
+        { label: 'Recipient', value: draft.value.accountName },
+        { label: 'Account no.', value: draft.value.accountNo }
+      ]
+    : []),
   { label: 'Amount', value: formatPesoExact(draft.value.amount) },
   { label: 'Fee', value: fee.value > 0 ? formatPesoExact(fee.value) : 'Free' },
   { label: 'Total', value: formatPesoExact(roundPeso(draft.value.amount + fee.value)) }
 ])
 
-async function submit() {
-  const result = account.requestCashOut({
-    sourceId: draft.value.sourceId,
-    amount: draft.value.amount,
-    bankId: draft.value.bankId || undefined
-  })
-  if (!result.ok) {
-    message.value = result.message
-    reset()
-    busy.value = false
-    return
-  }
-  draft.value = { sourceId: '', amount: 0, bankId: '' }
-  await navigateTo(`/cash-out/${result.reference}`)
-}
-
-async function onComplete(entered: string) {
+// The MPIN (when asked for) goes to the server inside the cash-out request itself
+async function submit(mpin?: string) {
   busy.value = true
-  await new Promise(resolve => setTimeout(resolve, 400)) // pretend to check with a server
-  // The MPIN is only compared here. It is never stored or put in the draft.
-  if (!findMockUser(auth.user?.mobile ?? '', entered)) {
-    attempts.value++
+  const d = draft.value
+  const result = await run(() => account.requestCashOut({
+    sourceId: d.sourceId,
+    amount: d.amount,
+    mpin,
+    bank: d.bankId ? { bankId: d.bankId, accountNo: d.accountNo, accountName: d.accountName } : undefined
+  }))
+  if (!result) {
     reset()
     busy.value = false
-    if (attempts.value >= MAX_TRIES) {
-      attempts.value = 0
-      lockLeft.value = LOCK_SECONDS
-      message.value = ''
-    } else {
-      message.value = 'Incorrect MPIN. Please try again.'
-    }
     return
   }
-  await submit()
+  draft.value = emptyCashOutDraft()
+  await navigateTo(`/cash-out/${encodeURIComponent(result.reference)}`)
 }
 
 async function confirmWithoutMpin() {
-  busy.value = true
+  if (busy.value) return
   await submit()
 }
 
 const { pin, pressed, addDigit, deleteDigit, reset } = usePinInput({
   disabled: () => busy.value || locked.value || !needsMpin.value,
-  onComplete
+  onComplete: entered => submit(entered)
 })
-
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  timer = setInterval(() => {
-    if (lockLeft.value > 0) lockLeft.value--
-  }, 1000)
-})
-onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
   <div class="flex flex-1 flex-col">
-    <div class="pt-[12px]">
+    <div class="pt-3">
       <FeaturesScreenHeader
         :title="title"
         back-to="/cash-out/amount"
         back-label="Back to the amount"
       >
-        <span class="mr-[8px] text-[10px] font-medium text-[#123a63]">Step 2 of 3</span>
+        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 2 of 3</span>
       </FeaturesScreenHeader>
     </div>
 
-    <h1 class="mt-[17px] pl-[21px] text-[23px] font-bold text-[#0a0a0a]">
+    <h1 class="mt-4.25 pl-5.25 text-[23px] font-bold text-[#0a0a0a]">
       {{ needsMpin ? 'Confirm with MPIN' : 'Confirm' }}
     </h1>
-    <p class="-mt-px pl-[21px] pr-[21px] text-[14px] text-[#4a5b73]">
+    <p class="-mt-px pl-5.25 pr-5.25 text-[14px] text-[#4a5b73]">
       {{ needsMpin ? 'Check the details, then enter your MPIN.' : 'Check the details, then confirm. MPIN is turned off in Settings.' }}
     </p>
 
@@ -118,23 +87,23 @@ onBeforeUnmount(() => clearInterval(timer))
       :rows="rows"
       md
       :row-height="42"
-      class="mt-[29px]"
+      class="mt-7.25"
     />
 
     <template v-if="needsMpin">
       <FeaturesPinDots
         :filled="pin.length"
         :total="4"
-        class="mt-[25px]"
+        class="mt-6.25"
       />
       <p
-        class="mt-[12px] min-h-[16px] px-[28px] text-center text-[9px] font-medium text-[#b3261e]"
+        class="mt-3 min-h-4 px-7 text-center text-[10px] font-medium text-[#b3261e]"
         aria-live="assertive"
         aria-atomic="true"
       >
         {{ statusText }}
       </p>
-      <div class="mt-auto px-[35px] pb-[62px] pt-4 lg:mt-8 lg:pb-0">
+      <div class="mt-auto px-8.75 pb-15.5 pt-4 lg:mt-8 lg:pb-0">
         <FeaturesPinKeypad
           :disabled="busy || locked"
           :pressed="pressed"
@@ -145,16 +114,16 @@ onBeforeUnmount(() => clearInterval(timer))
     </template>
     <template v-else>
       <p
-        class="mt-[16px] min-h-[16px] px-[28px] text-center text-[9px] font-medium text-[#b3261e]"
+        class="mt-4 min-h-4 px-7 text-center text-[10px] font-medium text-[#b3261e]"
         aria-live="assertive"
       >
-        {{ message }}
+        {{ statusText }}
       </p>
-      <div class="mt-auto px-[58px] pb-[17px] pt-8 lg:mt-8">
+      <div class="mt-auto px-14.5 pb-4.25 pt-8 lg:mt-8">
         <button
           type="button"
           :disabled="busy"
-          class="flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99] disabled:opacity-60"
+          class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99] disabled:opacity-60"
           @click="confirmWithoutMpin"
         >
           Confirm

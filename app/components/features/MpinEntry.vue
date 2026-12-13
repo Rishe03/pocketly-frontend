@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex min-h-dvh w-full flex-col lg:min-h-0 lg:max-w-[460px] lg:py-12">
+  <div class="flex min-h-dvh w-full flex-col lg:min-h-0 lg:max-w-115 lg:py-12">
     <FeaturesAuthStepHeader
       :title="title"
       :step="step"
@@ -83,21 +83,21 @@ onBeforeUnmount(() => {
       :back-label="backLabel"
     />
 
-    <h1 class="mt-[22px] pl-[34px] text-[25px] font-semibold text-[#0b153b] lg:text-[32px]">
+    <h1 class="mt-5.5 pl-8.5 text-[25px] font-semibold text-brand-900 lg:text-[32px]">
       {{ heading }}
     </h1>
-    <p class="mt-[9px] pl-[36px] pr-[28px] text-[11px] font-medium text-black/60 lg:text-sm">
+    <p class="mt-2.25 pl-9 pr-7 text-[11px] font-medium text-black/60 lg:text-sm">
       This 4-digit MPIN logs you in and confirms every payment. Never share it.
     </p>
 
     <FeaturesPinDots
       :filled="pin.length"
       :total="PIN_LENGTH"
-      class="mt-[30px]"
+      class="mt-7.5"
     />
 
     <p
-      class="mt-[18px] min-h-[16px] px-[28px] text-center text-[9px] font-medium lg:text-xs"
+      class="mt-4.5 min-h-4 px-7 text-center text-[10px] font-medium lg:text-xs"
       :class="error ? 'text-[#b3261e]' : 'text-black/60'"
       aria-live="assertive"
       aria-atomic="true"
@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
       {{ pin.length === 0 ? message : '' }}
     </p>
 
-    <div class="mt-auto px-[35px] pb-[62px] pt-6 lg:mt-10 lg:pb-0 lg:pt-0">
+    <div class="mt-auto px-8.75 pb-15.5 pt-6 lg:mt-10 lg:pb-0 lg:pt-0">
       <FeaturesPinKeypad
         :disabled="disabled"
         :pressed="pressed"

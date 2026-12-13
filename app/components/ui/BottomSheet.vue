@@ -29,7 +29,7 @@ function onClick(e: MouseEvent) {
   <dialog
     ref="dialog"
     :aria-label="label"
-    class="mb-0 mt-auto max-h-[calc(100dvh-24px)] w-full max-w-[430px] overflow-y-auto rounded-t-[25px] bg-white p-0 text-left backdrop:bg-[#0b153b]/30 lg:my-auto lg:max-w-[440px] lg:rounded-[25px]"
+    class="mb-0 mt-auto max-h-[calc(100dvh-24px)] w-full max-w-107.5 overflow-y-auto rounded-t-[25px] bg-white p-0 text-left backdrop:bg-brand-900/30 lg:my-auto lg:max-w-110 lg:rounded-[25px]"
     style="margin-inline: auto"
     @close="emit('update:open', false)"
     @click="onClick"

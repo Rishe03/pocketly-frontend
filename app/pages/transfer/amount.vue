@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { findMockUserByMobile } from '~/mocks/users'
-import { shortName } from '~/utils/names'
+import { shortName, formatAccountNumber } from '~/utils/names'
 import { useAccountStore } from '~/stores/account'
 import { useTransferDraft } from '~/composables/useTransferDraft'
 import { useCapCheck } from '~/composables/useCapCheck'
@@ -10,7 +9,7 @@ definePageMeta({
   layout: 'focus',
   // Nobody chosen yet: start from the beginning
   middleware: () => {
-    if (!useTransferDraft().value.toMobile) return navigateTo('/transfer')
+    if (!useTransferDraft().value.toAccount) return navigateTo('/transfer')
   }
 })
 
@@ -19,8 +18,8 @@ const CHIPS = [100, 500, 1000]
 const account = useAccountStore()
 const draft = useTransferDraft()
 
-const recipient = computed(() => findMockUserByMobile(draft.value.toMobile))
-const recipientName = computed(() => shortName(recipient.value?.name ?? ''))
+const recipientName = computed(() =>
+  draft.value.toName ? shortName(draft.value.toName) : `Account ${formatAccountNumber(draft.value.toAccount)}`)
 
 const amountText = ref(draft.value.amount ? formatAmountText(String(draft.value.amount)) : '')
 const amount = computed(() => parseAmountText(amountText.value))
@@ -66,27 +65,27 @@ async function onContinue() {
 }
 
 const chipCls
-  = 'h-[32px] rounded-full bg-[#dde7f2] text-[12px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]'
+  = 'h-8 rounded-full bg-[#dde7f2] text-[12px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700'
 </script>
 
 <template>
   <div class="flex flex-1 flex-col">
-    <div class="pt-[12px]">
+    <div class="pt-3">
       <FeaturesScreenHeader
         title="Transfer"
         back-to="/transfer"
         back-label="Back to who you are sending to"
       >
-        <span class="mr-[8px] text-[10px] font-medium text-[#123a63]">Step 2 of 3</span>
+        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 2 of 3</span>
       </FeaturesScreenHeader>
     </div>
 
-    <h1 class="mt-[14px] pl-[42px] text-[23px] font-bold text-[#0a0a0a]">
+    <h1 class="mt-3.5 pl-10.5 text-[23px] font-bold text-[#0a0a0a]">
       How much?
     </h1>
-    <p class="mt-[5px] pl-[44px] text-[13px] text-[#123a63]">
+    <p class="mt-1.25 pl-11 text-[13px] text-[#123a63]">
       To {{ recipientName }}<span
-        class="mx-[10px] text-[#4a5b73]"
+        class="mx-2.5 text-[#4a5b73]"
         aria-hidden="true"
       >·</span><span class="text-[#4a5b73]">{{ formatPesoExact(account.balance) }} available</span>
     </p>
@@ -96,7 +95,7 @@ const chipCls
       novalidate
       @submit.prevent="onContinue"
     >
-      <section class="mx-[22px] mt-[47px] h-[186px] rounded-[25px] bg-white pt-[25px]">
+      <section class="mx-5.5 mt-11.75 h-46.5 rounded-[25px] bg-white pt-6.25">
         <UiCenteredAmount
           id="transfer-amount"
           ref="amountField"
@@ -106,7 +105,7 @@ const chipCls
           describedby="transfer-amount-error"
         />
         <div
-          class="mt-[12px] grid grid-cols-4 gap-[10px] px-[14px]"
+          class="mt-3 grid grid-cols-4 gap-2.5 px-3.5"
           role="group"
           aria-label="Quick amounts"
         >
@@ -130,7 +129,7 @@ const chipCls
         <p
           id="transfer-amount-error"
           role="alert"
-          class="mt-[7px] px-[22px] text-center text-[9px] font-medium text-[#b3261e]"
+          class="mt-1.75 px-5.5 text-center text-[10px] font-medium text-[#b3261e]"
         >
           {{ error }}
         </p>
@@ -139,7 +138,7 @@ const chipCls
       <UiSummaryCard
         :rows="rows"
         :row-height="46"
-        class="mt-[22px]"
+        class="mt-5.5"
       />
 
       <FeaturesCapBanner
@@ -149,11 +148,11 @@ const chipCls
         :cap-left-text="formatPesoExact(capCheck.capLeft.value)"
       />
 
-      <div class="mt-auto px-[58px] pb-[17px] pt-8 lg:mt-8">
+      <div class="mt-auto px-14.5 pb-4.25 pt-8 lg:mt-8">
         <button
           type="submit"
           :aria-disabled="!ready"
-          class="flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99]"
+          class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99]"
         >
           Review
         </button>

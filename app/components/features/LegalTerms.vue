@@ -44,33 +44,33 @@ function onContinue() {
 }
 
 const tabCls = (active: boolean) => [
-  'flex h-[36px] flex-1 items-center justify-center rounded-[15px] text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] lg:text-sm',
-  active ? 'bg-white text-[#0b153b] shadow-[0_1px_3px_rgba(0,0,0,0.06)]' : 'text-[#4a5b73] hover:text-[#0b153b]'
+  'flex h-9 flex-1 items-center justify-center rounded-[15px] text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-sm',
+  active ? 'bg-white text-brand-900 shadow-[0_1px_3px_rgba(0,0,0,0.06)]' : 'text-[#4a5b73] hover:text-brand-900'
 ]
 </script>
 
 <template>
-  <div class="flex min-h-dvh w-full flex-col lg:min-h-0 lg:max-w-[460px] lg:py-12">
-    <div class="pt-[12px] lg:pt-0">
+  <div class="flex min-h-dvh w-full flex-col lg:min-h-0 lg:max-w-115 lg:py-12">
+    <div class="pt-3 lg:pt-0">
       <FeaturesScreenHeader
         title="Legal Terms"
         :back-to="backTo"
         back-label="Back"
       >
-        <span class="flex items-center gap-[5px]">
+        <span class="flex items-center gap-1.25">
           <img
             src="~/assets/icons/logo.svg"
             alt=""
-            class="size-[22px]"
+            class="size-5.5"
           >
-          <span class="text-[8px] font-black text-[#0b153b]">POCKETLY.</span>
+          <span class="text-[10px] font-black text-brand-900">POCKETLY.</span>
         </span>
       </FeaturesScreenHeader>
     </div>
 
     <nav
       aria-label="Legal documents"
-      class="mx-[35px] mt-[12px] flex h-[44px] items-center gap-[4px] rounded-[18px] bg-[#e4eaf2] px-[4px]"
+      class="mx-8.75 mt-3 flex h-11 items-center gap-1 rounded-[18px] bg-[#e4eaf2] px-1"
     >
       <NuxtLink
         to="/terms"
@@ -94,19 +94,19 @@ const tabCls = (active: boolean) => [
       {{ tab === 'terms' ? 'Terms and Conditions' : 'Security Policy' }}
     </h1>
 
-    <div class="mx-[35px] mt-[34px]">
+    <div class="mx-8.75 mt-8.5">
       <details
         v-for="(s, i) in sections"
         :key="s.title"
         class="group border-b border-[#d9dfe8]"
       >
         <summary
-          class="flex min-h-[48px] cursor-pointer list-none items-center gap-[24px] pl-[5px] pr-[16px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#153a6e] [&::-webkit-details-marker]:hidden"
+          class="flex min-h-12 cursor-pointer list-none items-center gap-6 pl-1.25 pr-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-700 [&::-webkit-details-marker]:hidden"
         >
-          <span class="w-[22px] text-[12px] font-medium text-[#4a5b73] lg:text-sm">{{ String(i + 1).padStart(2, '0') }}</span>
-          <span class="flex-1 text-[12px] font-semibold text-[#0b153b] lg:text-sm">{{ s.title }}</span>
+          <span class="w-5.5 text-[12px] font-medium text-[#4a5b73] lg:text-sm">{{ String(i + 1).padStart(2, '0') }}</span>
+          <span class="flex-1 text-[12px] font-semibold text-brand-900 lg:text-sm">{{ s.title }}</span>
           <span
-            class="grid shrink-0 place-items-center text-[#0b153b] transition-transform [details[open]_&]:rotate-180"
+            class="grid shrink-0 place-items-center text-brand-900 transition-transform [details[open]_&]:rotate-180"
             aria-hidden="true"
           >
             <UIcon
@@ -115,19 +115,19 @@ const tabCls = (active: boolean) => [
             />
           </span>
         </summary>
-        <p class="pb-[14px] pl-[5px] pr-[16px] text-[10px] leading-[15px] text-[#4a5b73] lg:text-xs lg:leading-5">
+        <p class="pb-3.5 pl-1.25 pr-4 text-[10px] leading-3.75 text-[#4a5b73] lg:text-xs lg:leading-5">
           {{ s.body }}
         </p>
       </details>
     </div>
 
-    <div class="mt-auto px-[58px] pb-[32px] pt-8 lg:mt-10 lg:pb-0">
-      <p class="mx-auto max-w-[250px] text-center text-[7px] text-[#4a5b73] lg:max-w-none lg:text-[10px]">
+    <div class="mt-auto px-14.5 pb-8 pt-8 lg:mt-10 lg:pb-0">
+      <p class="mx-auto max-w-62.5 text-center text-[10px] text-[#4a5b73] lg:max-w-none">
         By tapping continue with Pocketly, you agree with our Terms &amp; Conditions and Security Policy.
       </p>
       <button
         type="button"
-        class="mt-[12px] flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] lg:h-12 lg:text-sm"
+        class="mt-3 flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:h-12 lg:text-sm"
         @click="onContinue"
       >
         Continue

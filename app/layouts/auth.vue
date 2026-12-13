@@ -7,7 +7,7 @@
       <img
         src="~/assets/icons/logo.svg"
         alt=""
-        class="size-[150px]"
+        class="size-37.5"
       >
       <p class="mt-4 text-4xl font-black">
         POCKETLY.
@@ -18,7 +18,7 @@
     </aside>
 
     <!-- Form side: plain white on desktop -->
-    <main class="mx-auto w-full max-w-[430px] lg:flex lg:max-w-none lg:items-center lg:justify-center lg:bg-white">
+    <main class="mx-auto w-full max-w-107.5 lg:flex lg:max-w-none lg:items-center lg:justify-center lg:bg-white">
       <slot />
     </main>
   </div>

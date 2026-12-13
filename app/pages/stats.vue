@@ -15,26 +15,26 @@ const stats = computed(() => [
 ])
 
 const segmentCls = (active: boolean) => [
-  'h-full flex-1 rounded-[15px] text-[9px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] lg:text-xs',
+  'h-full flex-1 rounded-[15px] text-[10px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-xs',
   active ? 'bg-[linear-gradient(90deg,#2f5d8c_0%,#0b153b_100%)] text-white' : 'text-black'
 ]
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-6xl pb-[30px] lg:px-10 lg:py-8">
-    <header class="flex items-start justify-between pl-[32px] pr-[33px] pt-[31px] lg:px-0 lg:pt-0">
+  <div class="mx-auto w-full max-w-6xl pb-7.5 lg:px-10 lg:py-8">
+    <header class="flex items-start justify-between pl-8 pr-8.25 pt-7.75 lg:px-0 lg:pt-0">
       <div>
-        <h1 class="text-[25px] font-semibold leading-[normal] text-[#0b153b] lg:text-[32px]">
+        <h1 class="text-[25px] font-semibold leading-[normal] text-brand-900 lg:text-[32px]">
           Insights
         </h1>
-        <p class="text-[9px] text-black/65 lg:text-sm">
+        <p class="text-[10px] text-black/65 lg:text-sm">
           Savings progress and spending limits.
         </p>
       </div>
       <div
         role="group"
         aria-label="Chart period"
-        class="mt-[11px] flex h-[27px] w-[122px] rounded-[15px] bg-[#dde4ee] lg:h-9 lg:w-[160px] lg:rounded-[18px]"
+        class="mt-2.75 flex h-6.75 w-30.5 rounded-[15px] bg-[#dde4ee] lg:h-9 lg:w-40 lg:rounded-[18px]"
       >
         <button
           type="button"
@@ -59,54 +59,54 @@ const segmentCls = (active: boolean) => [
       <!-- Savings progress -->
       <section
         aria-labelledby="savings-title"
-        class="mx-[21px] mt-[22px] rounded-[25px] bg-white pb-[19px] pl-[20px] pr-[17px] pt-[16px] lg:mx-0 lg:mt-0 lg:px-8 lg:py-6"
+        class="mx-5.25 mt-5.5 rounded-[25px] bg-white pb-4.75 pl-5 pr-4.25 pt-4 lg:mx-0 lg:mt-0 lg:px-8 lg:py-6"
       >
         <h2
           id="savings-title"
-          class="text-[9px] font-normal text-black/65 lg:text-sm"
+          class="text-[10px] font-normal text-black/65 lg:text-sm"
         >
           Total savings {{ mode === 'week' ? 'this week' : 'this month' }}
         </h2>
-        <div class="mt-[2px] flex items-center gap-[10px]">
+        <div class="mt-0.5 flex items-center gap-2.5">
           <p
             class="text-[25px] font-semibold text-black lg:text-[32px]"
             style="font-family: Inter, sans-serif"
           >
             {{ formatPesoTrim(account.totalSaved) }}
           </p>
-          <p class="flex h-[19px] items-center rounded-[10px] bg-[#e4eaf2] px-[15px] text-[8px] font-semibold text-black/80 lg:h-6 lg:text-xs">
+          <p class="flex h-4.75 items-center rounded-[10px] bg-[#e4eaf2] px-3.75 text-[10px] font-semibold text-black/80 lg:h-6 lg:text-xs">
             +{{ formatPesoTrim(series.added).slice(1) }} added
           </p>
         </div>
 
-        <ul class="mt-[6px] flex flex-col gap-[2px] text-[9px] text-[#4a5b73] lg:flex-row lg:gap-6 lg:text-xs">
-          <li class="flex items-center gap-[7px]">
+        <ul class="mt-1.5 flex flex-col gap-0.5 text-[10px] text-[#4a5b73] lg:flex-row lg:gap-6 lg:text-xs">
+          <li class="flex items-center gap-1.75">
             <span
-              class="h-[3px] w-[20px] rounded-full bg-[#153a6e]"
+              class="h-0.75 w-5 rounded-full bg-brand-700"
               aria-hidden="true"
             />Total savings (left axis)
           </li>
-          <li class="flex items-center gap-[7px]">
+          <li class="flex items-center gap-1.75">
             <span
-              class="w-[20px] border-t-[2.5px] border-dashed border-[#2f5d8c]"
+              class="w-5 border-t-[2.5px] border-dashed border-brand-500"
               aria-hidden="true"
             />Added per day (right axis)
           </li>
         </ul>
 
         <FeaturesSavingsChart
-          class="-ml-[3px] mt-[2px]"
+          class="-ml-0.75 mt-0.5"
           :points="series.points"
           :mode="mode"
         />
 
-        <dl class="mt-[14px] grid grid-cols-3 gap-[18px] lg:gap-4">
+        <dl class="mt-3.5 grid grid-cols-3 gap-4.5 lg:gap-4">
           <div
             v-for="s in stats"
             :key="s.label"
-            class="rounded-[8px] bg-[#e4eaf2] px-[8px] py-[6px] lg:px-3 lg:py-2"
+            class="rounded-[8px] bg-[#e4eaf2] px-2 py-1.5 lg:px-3 lg:py-2"
           >
-            <dt class="text-[7px] font-medium text-black/65 lg:text-xs">
+            <dt class="text-[10px] font-medium text-black/65 lg:text-xs">
               {{ s.label }}
             </dt>
             <dd
@@ -120,7 +120,7 @@ const segmentCls = (active: boolean) => [
       </section>
 
       <!-- Daily spending cap -->
-      <div class="mx-[21px] mt-[16px] lg:mx-0 lg:mt-0">
+      <div class="mx-5.25 mt-4 lg:mx-0 lg:mt-0">
         <FeaturesCapCard />
       </div>
     </div>

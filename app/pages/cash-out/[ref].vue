@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { findBank } from '~/mocks/banks'
 import { useAccountStore } from '~/stores/account'
 
 definePageMeta({
@@ -12,10 +11,11 @@ definePageMeta({
 
 const route = useRoute()
 const account = useAccountStore()
+const busy = ref(false) // a request is on its way: block a second tap
 
 const tx = computed(() => account.getCashOut(String(route.params.ref)))
-const bank = computed(() => (tx.value?.bankId ? findBank(tx.value.bankId) : undefined))
-const isBank = computed(() => !!bank.value)
+const bank = computed(() => (tx.value?.bankId ? account.findBank(tx.value.bankId) : undefined))
+const isBank = computed(() => tx.value?.icon === 'bank')
 const who = computed(() => (isBank.value ? 'bank' : 'cashier'))
 
 const state = computed(() => {
@@ -26,6 +26,8 @@ const state = computed(() => {
       return 'rejected'
     case 'cancelled':
       return 'cancelled'
+    case 'expired':
+      return 'expired'
     default:
       return 'pending'
   }
@@ -67,7 +69,8 @@ const expiresIn = computed(() => {
   const t = tx.value
   if (!t) return ''
   const start = new Date(`${t.at}:00`).getTime()
-  const diff = start + 24 * 60 * 60 * 1000 - (now.value ?? start)
+  const end = t.expiresAt ? new Date(`${t.expiresAt}:00`).getTime() : start + 24 * 60 * 60 * 1000
+  const diff = end - (now.value ?? start)
   if (diff <= 0) return 'Expired'
   const minutes = Math.floor(diff / 60_000)
   return `Expires in ${Math.floor(minutes / 60)} h ${minutes % 60} min`
@@ -77,11 +80,12 @@ const circles = {
   pending: { circle: 'bg-[#fff4db] text-[#6b4300]', icon: 'i-lucide-clock' },
   completed: { circle: 'bg-[linear-gradient(135deg,#153a6e,#2f5d8c)] text-white', icon: 'i-lucide-check' },
   rejected: { circle: 'bg-[#ffe5e2] text-[#7a1a12]', icon: 'i-lucide-triangle-alert' },
-  cancelled: { circle: 'bg-[#e3e9f4] text-[#4a5b73]', icon: 'i-lucide-x' }
+  cancelled: { circle: 'bg-[#e3e9f4] text-[#4a5b73]', icon: 'i-lucide-x' },
+  expired: { circle: 'bg-[#e3e9f4] text-[#4a5b73]', icon: 'i-lucide-clock' }
 } as const
 
 const copy = computed(() => {
-  const bankName = bank.value?.name ?? 'the bank'
+  const bankName = bank.value?.name ?? tx.value?.detail ?? 'the bank'
   return {
     pending: {
       title: isBank.value ? 'Bank transfer requested' : 'Cash-out requested',
@@ -90,8 +94,10 @@ const copy = computed(() => {
         : 'Show this code to a partner cashier. Your balance changes after they confirm it.'
     },
     completed: {
-      title: isBank.value ? 'Bank transfer complete' : 'Cash-out complete',
-      note: `The ${who.value} confirmed it. Your balance was updated.`
+      title: isBank.value ? 'Bank transfer sent' : 'Cash-out complete',
+      note: isBank.value
+        ? `Sent to ${tx.value?.peerName ?? 'the account holder'} at ${bankName}. Your balance was updated.`
+        : 'The cashier confirmed it. Your balance was updated.'
     },
     rejected: {
       title: isBank.value ? 'Bank rejected it' : 'Cashier rejected it',
@@ -102,6 +108,10 @@ const copy = computed(() => {
       note: isBank.value
         ? 'You cancelled this bank transfer request.'
         : 'You cancelled this cash-out request. Do not use this code at a cashier.'
+    },
+    expired: {
+      title: 'Request expired',
+      note: 'No cashier used this code within 24 hours, so no money left your account. Make a new request instead.'
     }
   }[state.value]
 })
@@ -110,6 +120,15 @@ const rows = computed(() => {
   const t = tx.value
   if (!t) return []
   const reference = t.reference ?? ''
+  if (isBank.value) {
+    return [
+      { label: 'Status', value: state.value === 'completed' ? 'Completed' : 'Pending' },
+      ...(t.peerName ? [{ label: 'Recipient', value: t.peerName }] : []),
+      ...(t.peerAccount ? [{ label: 'Account no.', value: t.peerAccount }] : []),
+      { label: 'Fee', value: feeText.value },
+      { label: 'Reference', value: reference }
+    ]
+  }
   if (state.value === 'pending' || state.value === 'completed') {
     return [
       { label: 'Status', value: state.value === 'pending' ? 'Pending' : 'Completed' },
@@ -121,7 +140,7 @@ const rows = computed(() => {
   return [
     state.value === 'rejected'
       ? { label: 'Status', value: 'Rejected', tone: 'danger' as const }
-      : { label: 'Status', value: 'Cancelled' },
+      : { label: 'Status', value: state.value === 'expired' ? 'Expired' : 'Cancelled' },
     { label: 'Fee', value: feeText.value },
     { label: 'Reference', value: reference },
     { label: 'Money taken', value: '₱0.00' }
@@ -137,25 +156,33 @@ const receiptRows = computed(() => {
     { label: 'Fee', value: feeText.value },
     { label: 'Total', value: formatPesoExact(total.value) },
     { label: 'From', value: sourceName.value },
-    { label: 'Via', value: bank.value?.name ?? 'Partner cashier' },
+    { label: 'Via', value: bank.value?.name ?? (isBank.value ? 'Partner bank' : 'Partner cashier') },
+    ...(t.peerName ? [{ label: 'Recipient', value: t.peerName }] : []),
+    ...(t.peerAccount ? [{ label: 'Account no.', value: t.peerAccount }] : []),
     { label: 'Requested', value: formatDateTime(t.at) },
     { label: 'Reference', value: t.reference ?? '' }
   ]
 })
 
-function resolve(outcome: 'confirm' | 'reject') {
-  const result = account.resolveCashOut(String(route.params.ref), outcome)
-  message.value = result.ok ? '' : result.message
+// The cashier confirms on their side; ask the server for the slip's latest status
+async function checkStatus() {
+  if (busy.value) return
+  busy.value = true
+  await account.refresh()
+  busy.value = false
 }
-function cancel() {
-  const result = account.cancelCashOut(String(route.params.ref))
+async function cancel() {
+  if (busy.value) return
+  busy.value = true
+  const result = await account.cancelCashOut(String(route.params.ref))
+  busy.value = false
   message.value = result.ok ? '' : result.message
 }
 
 const primaryCls
-  = 'flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99]'
+  = 'flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99]'
 const linkCls
-  = 'mt-[20px] block w-full text-center text-[12px] font-semibold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]'
+  = 'mt-5 block w-full text-center text-[12px] font-semibold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700'
 </script>
 
 <template>
@@ -163,7 +190,7 @@ const linkCls
     v-if="tx"
     class="flex flex-1 flex-col"
   >
-    <div class="pt-[12px]">
+    <div class="pt-3">
       <FeaturesScreenHeader
         :title="isBank ? 'Bank Transfer' : 'Cash-out'"
         back-to="/"
@@ -171,7 +198,7 @@ const linkCls
       >
         <span
           v-if="state === 'pending' || state === 'completed'"
-          class="mr-[8px] text-[10px] font-medium text-[#123a63]"
+          class="mr-2 text-[10px] font-medium text-[#123a63]"
         >
           Step 3 of 3
         </span>
@@ -179,12 +206,12 @@ const linkCls
     </div>
 
     <div
-      class="mt-[19px] grid size-[84px] place-items-center self-center rounded-full"
+      class="mt-4.75 grid size-21 place-items-center self-center rounded-full"
       :class="circles[state].circle"
     >
       <UIcon
         :name="circles[state].icon"
-        class="size-[40px]"
+        class="size-10"
         aria-hidden="true"
       />
     </div>
@@ -193,13 +220,13 @@ const linkCls
       role="status"
       class="text-center"
     >
-      <h1 class="mt-[8px] text-[18px] font-bold text-[#0a0a0a]">
+      <h1 class="mt-2 text-[18px] font-bold text-[#0a0a0a]">
         {{ copy.title }}
       </h1>
-      <p class="text-[25px] font-bold leading-[37px] text-[#0a0a0a]">
+      <p class="text-[25px] font-bold leading-9.25 text-[#0a0a0a]">
         {{ amountText }}
       </p>
-      <p class="mx-auto mt-[11px] max-w-[310px] px-4 text-[11px] text-[#123a63]">
+      <p class="mx-auto mt-2.75 max-w-77.5 px-4 text-[11px] text-[#123a63]">
         {{ copy.note }}
       </p>
     </div>
@@ -208,19 +235,19 @@ const linkCls
     <section
       v-if="state === 'pending'"
       aria-label="Reference code"
-      class="mx-[20px] mt-[23px] h-[115px] rounded-[25px] bg-[linear-gradient(135deg,#0b1f3b_0%,#2f5d8c_100%)] pt-[18px] text-center text-white"
+      class="mx-5 mt-5.75 h-28.75 rounded-[25px] bg-[linear-gradient(135deg,#0b1f3b_0%,#2f5d8c_100%)] pt-4.5 text-center text-white"
     >
       <p class="text-[12px] text-[#c9d6e5]">
         Reference no.
       </p>
       <p
-        class="mt-[3px] text-[30px] font-bold leading-[36px]"
+        class="mt-0.75 text-[30px] font-bold leading-9"
         style="font-family: Inter, sans-serif"
       >
         {{ code }}
       </p>
-      <p class="mt-[2px] text-[12px] text-[#c9d6e5]">
-        {{ isBank ? `Sent to ${bank?.name}` : expiresIn }}
+      <p class="mt-0.5 text-[12px] text-[#c9d6e5]">
+        {{ isBank ? `Sent to ${bank?.name ?? tx.detail}` : expiresIn }}
       </p>
     </section>
 
@@ -229,51 +256,45 @@ const linkCls
       :large="state === 'rejected' || state === 'cancelled'"
       :md="state === 'pending' || state === 'completed'"
       :row-height="state === 'pending' || state === 'completed' ? 47 : undefined"
-      :class="state === 'pending' ? 'mt-[22px]' : 'mt-[24px]'"
+      :class="state === 'pending' ? 'mt-5.5' : 'mt-6'"
     />
 
-    <!-- Demo: there is no backend, so you act as the cashier or the bank -->
-    <section
-      v-if="state === 'pending'"
-      aria-label="Demo controls"
-      class="mx-[22px] mt-[20px] rounded-[25px] border border-dashed border-[#123a63]/30 p-[16px]"
+    <div
+      v-if="state === 'pending' && !isBank"
+      class="mx-5.5 mt-4 flex items-center justify-center gap-2.5"
     >
-      <p class="text-[10px] font-semibold text-[#123a63]">
-        Demo only: act as the {{ isBank ? 'bank' : 'partner cashier' }}
-      </p>
-      <div class="mt-[10px] grid grid-cols-2 gap-[10px]">
-        <button
-          type="button"
-          class="h-[34px] rounded-[10px] bg-[#e3f1ea] text-[11px] font-bold text-[#0f5132] focus-visible:outline-2 focus-visible:outline-[#153a6e]"
-          @click="resolve('confirm')"
-        >
-          {{ isBank ? 'Bank confirms' : 'Cashier confirms' }}
-        </button>
-        <button
-          type="button"
-          class="h-[34px] rounded-[10px] bg-[#fdecea] text-[11px] font-bold text-[#7a1a12] focus-visible:outline-2 focus-visible:outline-[#153a6e]"
-          @click="resolve('reject')"
-        >
-          {{ isBank ? 'Bank rejects' : 'Cashier rejects' }}
-        </button>
-      </div>
       <button
         type="button"
-        class="mt-[10px] text-[10px] font-medium text-[#123a63] underline focus-visible:outline-2 focus-visible:outline-[#153a6e]"
+        class="flex h-8 items-center gap-1.5 rounded-full bg-[#dde7f2] px-3.5 text-[11px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+        :disabled="busy"
+        :aria-busy="busy"
+        @click="checkStatus"
+      >
+        <UIcon
+          name="i-lucide-clock"
+          class="size-3.5"
+          aria-hidden="true"
+        />
+        Check status
+      </button>
+      <button
+        type="button"
+        class="h-8 rounded-full px-3.5 text-[11px] font-bold text-[#7a1a12] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+        :disabled="busy"
         @click="cancel"
       >
-        Cancel this request
+        Cancel request
       </button>
-      <p
-        v-if="message"
-        role="alert"
-        class="mt-2 text-[9px] font-medium text-[#b3261e]"
-      >
-        {{ message }}
-      </p>
-    </section>
+    </div>
+    <p
+      v-if="message"
+      role="alert"
+      class="mx-7.5 mt-2 text-center text-[10px] font-medium text-[#b3261e]"
+    >
+      {{ message }}
+    </p>
 
-    <div class="mt-auto px-[59px] pb-[18px] pt-8 lg:mt-8">
+    <div class="mt-auto px-14.75 pb-4.5 pt-8 lg:mt-8">
       <template v-if="state === 'pending' || state === 'completed'">
         <NuxtLink
           to="/"
@@ -293,7 +314,7 @@ const linkCls
           :class="primaryCls"
         >Make a new request</NuxtLink>
         <NuxtLink
-          :to="{ path: '/support', query: { ref: String(route.params.ref) } }"
+          :to="{ path: '/support', query: { ref: String(route.params.ref), topic: 'cash-out', back: `/cash-out/${encodeURIComponent(String(route.params.ref))}` } }"
           :class="linkCls"
         >Contact support</NuxtLink>
       </template>
@@ -303,15 +324,15 @@ const linkCls
       v-model:open="receiptOpen"
       :label="isBank ? 'Bank transfer receipt' : 'Cash-out receipt'"
     >
-      <div class="pb-[24px]">
-        <div class="flex items-center justify-between pl-[32px] pr-[12px] pt-[28px]">
-          <h2 class="text-[15px] font-semibold text-[#0b153b]">
+      <div class="pb-6">
+        <div class="flex items-center justify-between pl-8 pr-3 pt-7">
+          <h2 class="text-[15px] font-semibold text-brand-900">
             {{ isBank ? 'Bank transfer receipt' : 'Cash-out receipt' }}
           </h2>
           <button
             type="button"
             aria-label="Close"
-            class="grid size-[40px] place-items-center rounded-full text-[#0b153b] focus-visible:outline-2 focus-visible:outline-[#153a6e]"
+            class="grid size-10 place-items-center rounded-full text-brand-900 focus-visible:outline-2 focus-visible:outline-brand-700"
             @click="receiptOpen = false"
           >
             <UIcon
@@ -323,7 +344,7 @@ const linkCls
         </div>
         <UiSummaryCard
           :rows="receiptRows"
-          class="mt-[8px] bg-[#f2f5f8]"
+          class="mt-2 bg-brand-50"
         />
       </div>
     </UiBottomSheet>

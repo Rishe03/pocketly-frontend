@@ -1,4 +1,4 @@
-import type { Pocket } from '~/mocks/accounts'
+import type { Pocket } from '~/types/models'
 import { addDaysISO } from '~/utils/dates'
 
 export interface SavingsPoint {

@@ -1,4 +1,4 @@
-// "Krischelle Ann M. Mernilo" becomes "Krischelle M."
+// "Maria Santos" becomes "Maria S."
 export const shortName = (full: string) => {
   const parts = full.trim().split(/\s+/)
   if (parts.length < 2) return parts[0] ?? ''
@@ -9,8 +9,8 @@ export const shortName = (full: string) => {
 export const formatMobileFull = (digits: string) =>
   `+63 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`
 
-// Simulated account number built from the mobile number: "4821 7730 15"
-export const accountNumber = (mobile: string) => {
-  const d = `48${mobile.slice(-8)}`
-  return `${d.slice(0, 4)} ${d.slice(4, 8)} ${d.slice(8)}`
+// A 10-digit Pocketly account number for display: "1000000002" becomes "1000 0000 02"
+export const formatAccountNumber = (digits: string) => {
+  const d = digits.replace(/\D/g, '')
+  return [d.slice(0, 4), d.slice(4, 8), d.slice(8)].filter(Boolean).join(' ')
 }

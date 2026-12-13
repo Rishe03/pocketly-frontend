@@ -9,7 +9,7 @@ const emit = defineEmits<{ allocate: [] }>()
 </script>
 
 <template>
-  <section class="balance-card mx-[22px] mt-7 flex min-h-[140px] flex-col justify-between gap-3 rounded-[25px] py-[18px] pl-[30px] pr-[23px] text-brand-50">
+  <section class="balance-card mx-5.5 mt-7 flex min-h-35 flex-col justify-between gap-3 rounded-[25px] py-4.5 pl-7.5 pr-5.75 text-brand-50">
     <div>
       <p class="text-[10px] font-semibold text-brand-50/80">
         Total saved in pockets
@@ -21,7 +21,7 @@ const emit = defineEmits<{ allocate: [] }>()
     </div>
 
     <div class="flex items-end justify-between">
-      <div class="text-[9px] font-medium text-brand-50/80">
+      <div class="text-[10px] font-medium text-brand-50/80">
         <p>{{ pocketCount }} {{ pocketCount === 1 ? 'pocket' : 'pockets' }}</p>
         <p>Main Balance <span class="font-bold">{{ formatPeso(mainBalance) }}</span></p>
       </div>

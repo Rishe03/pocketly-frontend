@@ -10,6 +10,7 @@ const NAME_PATTERN = POCKET_NAME_PATTERN
 const CHIPS = [100, 250, 500]
 
 const account = useAccountStore()
+const busy = ref(false) // a request is on its way: block a second tap
 
 const name = ref('')
 const targetText = ref('')
@@ -121,12 +122,15 @@ async function onSubmit() {
   }
   if (errors.value.deposit) return
 
-  const result = account.createPocket({
+  if (busy.value) return
+  busy.value = true
+  const result = await account.createPocket({
     name: cleanName.value,
     target: target.value,
     lockUntil: lockUntil.value || null,
     deposit: deposit.value
   })
+  busy.value = false
   if (!result.ok) {
     formError.value = result.message
     return
@@ -134,9 +138,9 @@ async function onSubmit() {
   await navigateTo('/pockets')
 }
 
-const labelCls = 'block pl-[10px] text-[11px] font-bold text-[#4a5b73] lg:text-sm'
+const labelCls = 'block pl-2.5 text-[11px] font-bold text-[#4a5b73] lg:text-sm'
 const inputCls
-  = 'mt-[15px] h-[46px] w-full rounded-[10px] border-[0.6px] border-[#808080]/30 bg-white px-[18px] text-[11px] text-[#0b153b] outline-none placeholder:text-[#4a5b73]/40 focus-visible:border-[#153a6e] focus-visible:ring-2 focus-visible:ring-[#153a6e]/30 aria-invalid:border-[#b3261e] lg:h-12 lg:text-sm'
+  = 'mt-3.75 h-11.5 w-full rounded-[10px] border-[0.6px] border-[#808080]/30 bg-white px-4.5 text-[11px] text-brand-900 outline-none placeholder:text-[#4a5b73]/40 focus-visible:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700/30 aria-invalid:border-[#b3261e] lg:h-12 lg:text-sm'
 </script>
 
 <template>
@@ -150,15 +154,15 @@ const inputCls
     <!-- Live preview -->
     <section
       aria-label="Pocket preview"
-      class="mx-[33px] mt-[8px] flex h-[96px] items-start rounded-[25px] bg-[linear-gradient(90deg,#0b1f3b_0%,#153a6e_74.519%,#2f5d8c_99.99%)] pl-[17px] pr-[11px] pt-[22px] shadow-[0_4px_5px_rgba(0,0,0,0.25)] backdrop-blur-[2px]"
+      class="mx-8.25 mt-2 flex h-24 items-start rounded-[25px] bg-[linear-gradient(90deg,#0b1f3b_0%,#153a6e_74.519%,#2f5d8c_99.99%)] pl-4.25 pr-2.75 pt-5.5 shadow-[0_4px_5px_rgba(0,0,0,0.25)] backdrop-blur-[2px]"
     >
-      <span class="grid size-[52px] shrink-0 place-items-center rounded-[14px] bg-white/15">
+      <span class="grid size-13 shrink-0 place-items-center rounded-[14px] bg-white/15">
         <UiPocketJar
           :percent="previewPercent"
           light
         />
       </span>
-      <div class="ml-[10px] min-w-0 flex-1 pt-[4px]">
+      <div class="ml-2.5 min-w-0 flex-1 pt-1">
         <p
           class="truncate text-[12px] font-bold text-white"
           :class="{ 'text-white/60': !cleanName }"
@@ -171,7 +175,7 @@ const inputCls
         <UiProgressBar
           :value="previewPercent"
           label="Opening deposit progress"
-          size-class="-ml-[6px] mt-[6px] h-[7px] rounded-full"
+          size-class="-ml-1.5 mt-1.5 h-1.75 rounded-full"
           track-class="bg-white/30"
           fill-class="rounded-full bg-white"
         />
@@ -179,14 +183,14 @@ const inputCls
     </section>
 
     <form
-      class="flex flex-1 flex-col px-[33px]"
+      class="flex flex-1 flex-col px-8.25"
       novalidate
       @submit.prevent="onSubmit"
     >
       <!-- Name -->
       <label
         for="pocket-name"
-        :class="[labelCls, 'mt-[30px]']"
+        :class="[labelCls, 'mt-7.5']"
       >Pocket name</label>
       <input
         id="pocket-name"
@@ -211,7 +215,7 @@ const inputCls
       <!-- Target -->
       <label
         for="pocket-target"
-        :class="[labelCls, 'mt-[17px]']"
+        :class="[labelCls, 'mt-4.25']"
       >
         Target amount<span class="sr-only"> in pesos</span>
       </label>
@@ -239,7 +243,7 @@ const inputCls
       <!-- Lock date -->
       <label
         for="pocket-lock"
-        :class="[labelCls, 'mt-[17px]']"
+        :class="[labelCls, 'mt-4.25']"
       >Lock until (Optional)</label>
       <input
         id="pocket-lock"
@@ -261,15 +265,15 @@ const inputCls
       </UiFieldError>
       <p
         id="lock-note"
-        class="mt-[15px] w-full pl-[10px] text-[9px] text-[#4a5b73] lg:text-xs"
+        class="mt-3.75 w-full pl-2.5 text-[10px] text-[#4a5b73] lg:text-xs"
       >
         You cannot withdraw from this pocket until this date. You can still add money.
       </p>
 
       <!-- Opening deposit -->
-      <div class="mt-[13px] flex items-baseline justify-between pl-[10px]">
+      <div class="mt-3.25 flex items-baseline justify-between pl-2.5">
         <span class="text-[11px] font-bold text-[#4a5b73] lg:text-sm">Opening deposit from Main Balance</span>
-        <span class="flex items-baseline gap-2 text-[11px] font-bold text-[#0b153b] lg:text-sm">
+        <span class="flex items-baseline gap-2 text-[11px] font-bold text-brand-900 lg:text-sm">
           {{ formatPesoTrim(deposit) }}
           <button
             v-if="deposit > 0"
@@ -282,7 +286,7 @@ const inputCls
         </span>
       </div>
       <div
-        class="mt-[19px] flex gap-[12px]"
+        class="mt-4.75 flex gap-3"
         role="group"
         aria-label="Add to opening deposit"
       >
@@ -291,13 +295,13 @@ const inputCls
           :key="chip"
           type="button"
           :disabled="!canAdd(chip)"
-          class="h-[30px] w-[100px] max-w-[30%] flex-1 rounded-full bg-[#dde4ee] text-[10px] font-semibold text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] disabled:cursor-not-allowed disabled:opacity-40 lg:h-9 lg:text-xs"
+          class="h-7.5 w-25 max-w-[30%] flex-1 rounded-full bg-[#dde4ee] text-[10px] font-semibold text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-40 lg:h-9 lg:text-xs"
           @click="addDeposit(chip)"
         >
           +{{ chip }}
         </button>
       </div>
-      <p class="mt-[10px] pl-[10px] text-[9px] text-[#4a5b73] lg:text-xs">
+      <p class="mt-2.5 pl-2.5 text-[10px] text-[#4a5b73] lg:text-xs">
         Main Balance {{ formatPesoTrim(account.balance) }}
       </p>
       <UiFieldError v-if="shown.deposit">
@@ -307,10 +311,12 @@ const inputCls
         {{ formError }}
       </UiFieldError>
 
-      <div class="mt-auto pb-[17px] pt-6 lg:mt-8 lg:pb-0">
+      <div class="mt-auto pb-4.25 pt-6 lg:mt-8 lg:pb-0">
         <button
           type="submit"
-          class="mx-auto flex h-[46px] w-full max-w-[277px] items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99] lg:h-12 lg:text-sm"
+          :disabled="busy"
+          :aria-busy="busy"
+          class="mx-auto flex h-11.5 w-full max-w-69.25 items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99] lg:h-12 lg:text-sm"
         >
           Create pocket
         </button>

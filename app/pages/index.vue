@@ -21,6 +21,7 @@ const overview = useOverview()
           :status="account.transactions.length ? 'Active' : 'New account · Active'"
         />
         <FeaturesQuickActions />
+        <FeaturesGoalNudge />
       </div>
       <div>
         <FeaturesOverviewCard

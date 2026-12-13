@@ -4,9 +4,9 @@ import { useMpinDraft } from '~/composables/useMpinDraft'
 
 definePageMeta({
   layout: 'auth',
-  // The number must be verified first
+  // Name and number first
   middleware: () => {
-    if (!useRegistrationStore().verified) return navigateTo('/register')
+    if (!useRegistrationStore().mobile) return navigateTo('/register')
   }
 })
 
@@ -36,8 +36,9 @@ async function onComplete(pin: string) {
     ref="entry"
     title="Create MPIN"
     heading="Create your MPIN"
-    :step="3"
-    back-to="/register/verify"
+    :step="2"
+    :total="4"
+    back-to="/register"
     back-label="Back to verify your number"
     :message="message"
     error

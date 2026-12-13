@@ -15,7 +15,7 @@ const actions = [
       :to="action.to"
       class="group flex flex-col items-center gap-2 outline-none"
     >
-      <span class="flex size-[60px] items-center justify-center rounded-[20px] bg-white shadow-sm transition group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-brand-500 lg:size-[76px]">
+      <span class="flex size-15 items-center justify-center rounded-[20px] bg-white shadow-sm transition group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-brand-500 lg:size-19">
         <UIcon
           :name="action.icon"
           class="size-7 text-brand-900 lg:size-8"

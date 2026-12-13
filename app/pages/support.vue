@@ -2,8 +2,8 @@
 import { useAuthStore } from '~/stores/auth'
 
 // Contact support (no Figma frame). Reached from Settings and from failed or rejected requests
-// (?ref=PKT-…, PKO-…, PKB-…, PKS-…), which pre-fills the reference and the topic.
-// There is no backend: sending shows a ticket number and nothing is stored.
+// (?ref=<reference>&topic=cash-in|cash-out|transfer|account&back=/cash-in/<reference>), which pre-fills the form.
+// The backend has no support route yet: sending shows a ticket number and nothing is stored.
 definePageMeta({ layout: 'focus' })
 
 const auth = useAuthStore()
@@ -19,19 +19,19 @@ const TOPICS = [
 ] as const
 type TopicId = typeof TOPICS[number]['id']
 
-const REF_PATTERN = /^PK[TOBS]-\d{4}-\d{4}$/
+// Slip codes and ledger references: letters, digits and dashes
+const REF_PATTERN = /^[A-Z0-9][A-Z0-9-]{5,39}$/
 const MESSAGE_MIN = 10
 const MESSAGE_MAX = 500
 
 const queryRef = typeof route.query.ref === 'string' ? route.query.ref.toUpperCase() : ''
-const topicFromRef = (r: string): TopicId | null =>
-  r.startsWith('PKT') ? 'cash-in' : r.startsWith('PKO') || r.startsWith('PKB') ? 'cash-out' : r.startsWith('PKS') ? 'transfer' : null
-const requestPage = (r: string) =>
-  r.startsWith('PKT') ? `/cash-in/${r}` : r.startsWith('PKO') || r.startsWith('PKB') ? `/cash-out/${r}` : r.startsWith('PKS') ? `/transfer/${r}` : '/settings'
+const queryTopic = TOPICS.find(t => t.id === route.query.topic)?.id ?? null
+// Only pages inside the app
+const queryBack = typeof route.query.back === 'string' && /^\/(?!\/)/.test(route.query.back) ? route.query.back : ''
 
-const backTo = REF_PATTERN.test(queryRef) ? requestPage(queryRef) : '/settings'
+const backTo = queryBack || '/settings'
 
-const topic = ref<TopicId | null>(topicFromRef(queryRef))
+const topic = ref<TopicId | null>(queryTopic)
 const reference = ref(REF_PATTERN.test(queryRef) ? queryRef : '')
 const message = ref('')
 const submitted = ref(false)
@@ -41,7 +41,7 @@ const errors = computed(() => ({
   topic: topic.value ? '' : 'Choose what your message is about.',
   reference: !reference.value.trim() || REF_PATTERN.test(reference.value.trim().toUpperCase())
     ? ''
-    : 'Use the reference from your receipt, like PKO-1234-5678, or leave it empty.',
+    : 'Use the reference from your receipt (letters and numbers), or leave it empty.',
   message: message.value.trim().length < MESSAGE_MIN
     ? `Tell us a little more (at least ${MESSAGE_MIN} characters).`
     : /\b\d{4}\b/.test(message.value) && /mpin|pin/i.test(message.value)
@@ -69,17 +69,17 @@ async function onSubmit() {
 
 const show = (key: 'topic' | 'reference' | 'message') => (submitted.value ? errors.value[key] : '')
 
-const labelCls = 'block pl-[3px] text-[9px] font-semibold text-black/60 lg:text-xs'
+const labelCls = 'block pl-0.75 text-[10px] font-semibold text-black/60 lg:text-xs'
 const fieldCls
-  = 'mt-[6px] w-full rounded-[10px] border-[0.6px] border-[#808080]/30 bg-white px-[13px] text-[11px] text-[#0b153b] outline-none placeholder:text-black/30 focus-visible:border-[#153a6e] focus-visible:ring-2 focus-visible:ring-[#153a6e]/30 aria-invalid:border-[#b3261e] lg:text-sm'
-const errorCls = 'mt-[4px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:text-xs'
+  = 'mt-1.5 w-full rounded-[10px] border-[0.6px] border-[#808080]/30 bg-white px-3.25 text-[11px] text-brand-900 outline-none placeholder:text-black/30 focus-visible:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700/30 aria-invalid:border-[#b3261e] lg:text-sm'
+const errorCls = 'mt-1 pl-0.75 text-[10px] font-medium text-[#b3261e] lg:text-xs'
 const primaryCls
-  = 'flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] lg:h-12 lg:text-sm'
+  = 'flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:h-12 lg:text-sm'
 </script>
 
 <template>
   <div class="flex flex-1 flex-col pb-10">
-    <div class="pt-[12px]">
+    <div class="pt-3">
       <FeaturesScreenHeader
         title="Contact support"
         :back-to="backTo"
@@ -93,8 +93,8 @@ const primaryCls
       class="flex flex-1 flex-col"
       aria-labelledby="sent-title"
     >
-      <div class="mx-[22px] mt-[30px] flex flex-col items-center rounded-[25px] bg-white px-[24px] py-[28px] text-center">
-        <span class="grid size-[56px] place-items-center rounded-full bg-[#e3f1ea] text-[#0f5132]">
+      <div class="mx-5.5 mt-7.5 flex flex-col items-center rounded-[25px] bg-white px-6 py-7 text-center">
+        <span class="grid size-14 place-items-center rounded-full bg-[#e3f1ea] text-[#0f5132]">
           <UIcon
             name="i-lucide-check"
             class="size-7"
@@ -103,19 +103,19 @@ const primaryCls
         </span>
         <h2
           id="sent-title"
-          class="mt-[14px] text-[16px] font-bold text-[#0b153b] lg:text-lg"
+          class="mt-3.5 text-[16px] font-bold text-brand-900 lg:text-lg"
           role="status"
         >
           Message sent
         </h2>
-        <p class="mt-[6px] text-[11px] text-[#4a5b73] lg:text-sm">
+        <p class="mt-1.5 text-[11px] text-[#4a5b73] lg:text-sm">
           We will reply by SMS to {{ formatMobileFull(auth.user?.mobile ?? '') }} within 24 hours.
         </p>
-        <p class="mt-[14px] rounded-[10px] bg-[#e4eaf2] px-[14px] py-[8px] text-[11px] text-[#0b153b] lg:text-sm">
+        <p class="mt-3.5 rounded-[10px] bg-[#e4eaf2] px-3.5 py-2 text-[11px] text-brand-900 lg:text-sm">
           Ticket <strong>{{ ticket }}</strong>
         </p>
       </div>
-      <div class="mt-auto px-[58px] pb-[17px] pt-8 lg:mt-10">
+      <div class="mt-auto px-14.5 pb-4.25 pt-8 lg:mt-10">
         <NuxtLink
           :to="backTo"
           :class="primaryCls"
@@ -129,38 +129,38 @@ const primaryCls
       <!-- Other ways to reach us -->
       <section
         aria-label="Other ways to reach us"
-        class="mx-[22px] mt-[17px] grid grid-cols-2 gap-[10px]"
+        class="mx-5.5 mt-4.25 grid grid-cols-2 gap-2.5"
       >
-        <div class="rounded-[20px] bg-white px-[16px] py-[12px]">
+        <div class="rounded-[20px] bg-white px-4 py-3">
           <UIcon
             name="i-lucide-phone"
-            class="size-4 text-[#153a6e]"
+            class="size-4 text-brand-700"
             aria-hidden="true"
           />
-          <p class="mt-[4px] text-[9px] text-[#4a5b73] lg:text-xs">
+          <p class="mt-1 text-[10px] text-[#4a5b73] lg:text-xs">
             Hotline, 8 AM to 10 PM
           </p>
-          <p class="text-[11px] font-bold text-[#0b153b] lg:text-sm">
+          <p class="text-[11px] font-bold text-brand-900 lg:text-sm">
             (02) 8888 7625
           </p>
         </div>
-        <div class="rounded-[20px] bg-white px-[16px] py-[12px]">
+        <div class="rounded-[20px] bg-white px-4 py-3">
           <UIcon
             name="i-lucide-mail"
-            class="size-4 text-[#153a6e]"
+            class="size-4 text-brand-700"
             aria-hidden="true"
           />
-          <p class="mt-[4px] text-[9px] text-[#4a5b73] lg:text-xs">
+          <p class="mt-1 text-[10px] text-[#4a5b73] lg:text-xs">
             Email, any time
           </p>
-          <p class="truncate text-[11px] font-bold text-[#0b153b] lg:text-sm">
+          <p class="truncate text-[11px] font-bold text-brand-900 lg:text-sm">
             help@pocketly.example
           </p>
         </div>
       </section>
 
       <p
-        class="mx-[22px] mt-[12px] flex items-center gap-[10px] rounded-[15px] bg-[#fff4db] px-[16px] py-[10px] text-[9px] text-[#6b4300] lg:text-xs"
+        class="mx-5.5 mt-3 flex items-center gap-2.5 rounded-[15px] bg-[#fff4db] px-4 py-2.5 text-[10px] text-[#6b4300] lg:text-xs"
       >
         <UIcon
           name="i-lucide-shield-alert"
@@ -175,16 +175,16 @@ const primaryCls
         novalidate
         @submit.prevent="onSubmit"
       >
-        <div class="mx-[30px] mt-[18px] flex flex-col gap-[14px]">
+        <div class="mx-7.5 mt-4.5 flex flex-col gap-3.5">
           <fieldset>
             <legend :class="labelCls">
               What is it about?
             </legend>
-            <div class="mt-[6px] flex flex-wrap gap-[8px]">
+            <div class="mt-1.5 flex flex-wrap gap-2">
               <label
                 v-for="t in TOPICS"
                 :key="t.id"
-                class="cursor-pointer rounded-full border border-transparent bg-[#dde7f2] px-[12px] py-[6px] text-[10px] font-medium text-[#0b153b] has-checked:border-[#0b153b] has-checked:bg-white has-focus-visible:ring-2 has-focus-visible:ring-[#153a6e]/40 lg:text-xs"
+                class="cursor-pointer rounded-full border border-transparent bg-[#dde7f2] px-3 py-1.5 text-[10px] font-medium text-brand-900 has-checked:border-brand-900 has-checked:bg-white has-focus-visible:ring-2 has-focus-visible:ring-brand-700/40 lg:text-xs"
               >
                 <input
                   ref="firstTopic"
@@ -219,8 +219,8 @@ const primaryCls
               type="text"
               autocomplete="off"
               maxlength="13"
-              placeholder="PKO-1234-5678"
-              :class="[fieldCls, 'h-[42px] uppercase']"
+              placeholder="e.g. PKT9X2K4M8P1"
+              :class="[fieldCls, 'h-10.5 uppercase']"
               :aria-invalid="!!show('reference')"
               aria-describedby="ref-error"
             >
@@ -245,7 +245,7 @@ const primaryCls
               rows="5"
               :maxlength="MESSAGE_MAX"
               placeholder="Tell us what happened"
-              :class="[fieldCls, 'resize-none py-[10px]']"
+              :class="[fieldCls, 'resize-none py-2.5']"
               :aria-invalid="!!show('message')"
               aria-describedby="message-error message-count"
             />
@@ -259,7 +259,7 @@ const primaryCls
               </p>
               <p
                 id="message-count"
-                class="mt-[4px] shrink-0 text-[9px] text-[#4a5b73] lg:text-xs"
+                class="mt-1 shrink-0 text-[10px] text-[#4a5b73] lg:text-xs"
               >
                 {{ message.length }}/{{ MESSAGE_MAX }}
               </p>
@@ -267,7 +267,7 @@ const primaryCls
           </div>
         </div>
 
-        <div class="mt-auto px-[58px] pb-[17px] pt-8 lg:mt-10">
+        <div class="mt-auto px-14.5 pb-4.25 pt-8 lg:mt-10">
           <button
             type="submit"
             :class="primaryCls"

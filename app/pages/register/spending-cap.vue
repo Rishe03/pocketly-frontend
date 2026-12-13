@@ -65,22 +65,23 @@ async function onContinue() {
 }
 
 const optionCls
-  = 'block h-[74px] cursor-pointer rounded-[20px] border border-[#808080]/10 bg-white px-[26px] pt-[21px] has-checked:border-[#0b153b] has-focus-visible:ring-2 has-focus-visible:ring-[#153a6e]/40 lg:h-auto lg:pb-[21px]'
+  = 'block h-18.5 cursor-pointer rounded-[20px] border border-[#808080]/10 bg-white px-6.5 pt-5.25 has-checked:border-brand-900 has-focus-visible:ring-2 has-focus-visible:ring-brand-700/40 lg:h-auto lg:pb-5.25'
 </script>
 
 <template>
-  <div class="flex min-h-dvh w-full flex-col lg:min-h-0 lg:max-w-[460px] lg:py-12">
+  <div class="flex min-h-dvh w-full flex-col lg:min-h-0 lg:max-w-115 lg:py-12">
     <FeaturesAuthStepHeader
       title="Spending cap"
-      :step="5"
+      :step="4"
+      :total="4"
       back-to="/register/mpin"
       back-label="Back to create your MPIN"
     />
 
-    <h1 class="mt-[22px] pl-[34px] text-[25px] font-semibold text-[#0b153b] lg:text-[32px]">
+    <h1 class="mt-5.5 pl-8.5 text-[25px] font-semibold text-brand-900 lg:text-[32px]">
       Your daily spending cap
     </h1>
-    <p class="mt-[9px] pl-[36px] pr-[28px] text-[11px] font-medium text-black/60 lg:text-sm">
+    <p class="mt-2.25 pl-9 pr-7 text-[11px] font-medium text-black/60 lg:text-sm">
       Do you want a limit on how much you spend each day? It is optional, and it’s your choice.
     </p>
 
@@ -89,12 +90,12 @@ const optionCls
       novalidate
       @submit.prevent="onContinue"
     >
-      <fieldset class="mt-[34px] px-[22px]">
+      <fieldset class="mt-8.5 px-5.5">
         <legend class="sr-only">
           Daily spending cap
         </legend>
 
-        <div class="flex flex-col gap-[16px]">
+        <div class="flex flex-col gap-4">
           <label :class="optionCls">
             <input
               ref="firstOption"
@@ -104,7 +105,7 @@ const optionCls
               value="own"
               class="sr-only"
             >
-            <span class="block text-[11px] font-semibold text-[#0b153b] lg:text-sm">Set my own cap</span>
+            <span class="block text-[11px] font-semibold text-brand-900 lg:text-sm">Set my own cap</span>
             <span class="block text-[11px] text-black/50 lg:text-xs">
               Type the most you want to spend in a day.
             </span>
@@ -118,7 +119,7 @@ const optionCls
               value="none"
               class="sr-only"
             >
-            <span class="block text-[11px] font-semibold text-[#0b153b] lg:text-sm">No cap for now</span>
+            <span class="block text-[11px] font-semibold text-brand-900 lg:text-sm">No cap for now</span>
             <span class="block text-[11px] text-black/50 lg:text-xs">
               Spend freely. You can add a cap later.
             </span>
@@ -127,17 +128,17 @@ const optionCls
 
         <div
           v-if="choice === 'own'"
-          class="mt-[30px] rounded-[20px] bg-white px-[27px] pb-[34px] pt-[24px]"
+          class="mt-7.5 rounded-[20px] bg-white px-6.75 pb-8.5 pt-6"
         >
           <label
             for="cap-amount"
-            class="block text-[11px] font-semibold text-[#0b153b] lg:text-sm"
+            class="block text-[11px] font-semibold text-brand-900 lg:text-sm"
           >
             My maximum per day
           </label>
 
           <div
-            class="mt-[22px] flex h-[39px] items-center border-b border-[#0b153b]/60 text-[30px] font-bold leading-[36px] text-[#0b153b] focus-within:shadow-[0_2px_0_0_#153a6e]"
+            class="mt-5.5 flex h-9.75 items-center border-b border-brand-900/60 text-[30px] font-bold leading-9 text-brand-900 focus-within:shadow-[0_2px_0_0_#153a6e]"
             style="font-family: Inter, sans-serif"
           >
             <span aria-hidden="true">₱</span>
@@ -158,7 +159,7 @@ const optionCls
 
           <p
             id="cap-error"
-            class="mt-[6px] min-h-[14px] text-[9px] font-medium text-[#b3261e] lg:text-xs"
+            class="mt-1.5 min-h-3.5 text-[10px] font-medium text-[#b3261e] lg:text-xs"
             role="alert"
           >
             {{ showError && !amountValid ? CAP_ERROR : '' }}
@@ -166,7 +167,7 @@ const optionCls
 
           <p
             id="cap-note"
-            class="mt-[8px] max-w-[286px] text-[11px] text-black/50 lg:max-w-none lg:text-xs"
+            class="mt-2 max-w-71.5 text-[11px] text-black/50 lg:max-w-none lg:text-xs"
           >
             Cash-outs, transfers and bank transfers from your Main Balance count toward it. You get a
             warning at 80% and spending is blocked at 100%. Moving money into your own pocket does not
@@ -177,16 +178,16 @@ const optionCls
 
       <p
         class="text-center text-[11px] text-black/50 lg:text-xs"
-        :class="choice === 'own' ? 'mt-[9px]' : 'mt-[16px]'"
+        :class="choice === 'own' ? 'mt-2.25' : 'mt-4'"
       >
         You can change this any time in the Settings.
       </p>
 
-      <div class="mt-auto px-[58px] pb-[37px] pt-6 lg:mt-10 lg:pb-0">
+      <div class="mt-auto px-14.5 pb-9.25 pt-6 lg:mt-10 lg:pb-0">
         <button
           type="submit"
           :aria-disabled="!canContinue"
-          class="flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99] lg:h-12 lg:text-sm"
+          class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99] lg:h-12 lg:text-sm"
         >
           {{ buttonLabel }}
         </button>

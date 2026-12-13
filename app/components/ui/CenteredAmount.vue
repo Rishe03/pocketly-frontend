@@ -27,7 +27,7 @@ function onInput(e: Event) {
     >
       {{ label }}<span class="sr-only"> in pesos</span>
     </label>
-    <div class="mt-[11px] flex items-baseline justify-center text-[30px] font-bold leading-[45px] text-[#123a63]">
+    <div class="mt-2.75 flex items-baseline justify-center text-[30px] font-bold leading-11.25 text-[#123a63]">
       <span aria-hidden="true">₱</span>
       <input
         :id="id"

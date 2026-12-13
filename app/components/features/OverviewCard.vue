@@ -9,8 +9,8 @@ defineProps<{
 </script>
 
 <template>
-  <section class="mx-[22px] mt-5 rounded-[25px] bg-white px-6 py-4 lg:mx-0 lg:mt-6 lg:px-8 lg:py-6">
-    <div class="flex justify-between text-[9px] lg:text-sm">
+  <section class="mx-5.5 mt-5 rounded-[25px] bg-white px-6 py-4 lg:mx-0 lg:mt-6 lg:px-8 lg:py-6">
+    <div class="flex justify-between text-[10px] lg:text-sm">
       <h2 class="font-semibold text-brand-900">
         30-day overview
       </h2>
@@ -21,7 +21,7 @@ defineProps<{
 
     <dl class="mt-3 grid grid-cols-3 gap-2 lg:mt-5 lg:gap-4">
       <div>
-        <dt class="text-[8px] font-medium text-brand-900/70 lg:text-xs">
+        <dt class="text-[10px] font-medium text-brand-900/70 lg:text-xs">
           Total Acquire Balance
         </dt>
         <dd class="font-inter text-[15px] font-medium text-brand-900 lg:text-xl">
@@ -29,7 +29,7 @@ defineProps<{
         </dd>
       </div>
       <div>
-        <dt class="text-[8px] font-medium text-brand-900/70 lg:text-xs">
+        <dt class="text-[10px] font-medium text-brand-900/70 lg:text-xs">
           Transfer Savings
         </dt>
         <dd class="font-inter text-[15px] font-medium text-brand-900 lg:text-xl">
@@ -37,7 +37,7 @@ defineProps<{
         </dd>
       </div>
       <div>
-        <dt class="text-[8px] font-medium text-brand-900/70 lg:text-xs">
+        <dt class="text-[10px] font-medium text-brand-900/70 lg:text-xs">
           Total Spending
         </dt>
         <dd class="font-inter text-[15px] font-medium text-brand-900 lg:text-xl">
@@ -61,12 +61,12 @@ defineProps<{
       />
     </div>
 
-    <div class="mt-2 flex gap-8 text-[8px] font-medium text-brand-900/70 lg:mt-3 lg:text-xs">
+    <div class="mt-2 flex gap-8 text-[10px] font-medium text-brand-900/70 lg:mt-3 lg:text-xs">
       <p class="flex items-center gap-2">
-        <span class="h-3 w-[13px] rounded-[3px] bg-brand-900" />Spent {{ spentPct }}%
+        <span class="h-3 w-3.25 rounded-[3px] bg-brand-900" />Spent {{ spentPct }}%
       </p>
       <p class="flex items-center gap-2">
-        <span class="h-3 w-[13px] rounded-[3px] bg-brand-700" />Saved {{ savedPct }}%
+        <span class="h-3 w-3.25 rounded-[3px] bg-brand-700" />Saved {{ savedPct }}%
       </p>
     </div>
   </section>

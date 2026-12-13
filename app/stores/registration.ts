@@ -5,7 +5,6 @@ export const useRegistrationStore = defineStore('registration', () => {
   const fullName = ref('')
   const mobile = ref('') // 10 digits after +63
   const email = ref('')
-  const verified = ref(false)
   const mpinSet = ref(false) // only a yes/no flag, the MPIN itself is never kept here
   const dailyCap = ref<number | null>(null) // pesos; null = no cap
   const capDecided = ref(false)
@@ -14,14 +13,9 @@ export const useRegistrationStore = defineStore('registration', () => {
     fullName.value = d.fullName
     mobile.value = d.mobile
     email.value = d.email
-    verified.value = false
     mpinSet.value = false
     dailyCap.value = null
     capDecided.value = false
-  }
-
-  function setVerified() {
-    verified.value = true
   }
 
   function setMpinSet() {
@@ -37,7 +31,6 @@ export const useRegistrationStore = defineStore('registration', () => {
     fullName.value = ''
     mobile.value = ''
     email.value = ''
-    verified.value = false
     mpinSet.value = false
     dailyCap.value = null
     capDecided.value = false
@@ -47,12 +40,10 @@ export const useRegistrationStore = defineStore('registration', () => {
     fullName,
     mobile,
     email,
-    verified,
     mpinSet,
     dailyCap,
     capDecided,
     setDetails,
-    setVerified,
     setMpinSet,
     setDailyCap,
     reset

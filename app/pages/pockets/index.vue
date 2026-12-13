@@ -15,22 +15,22 @@ function openAllocate(pocketId?: string) {
 </script>
 
 <template>
-  <div class="pb-6 lg:mx-auto lg:max-w-4xl">
+  <div class="mx-auto w-full max-w-6xl pb-6 lg:px-10 lg:py-8">
     <FeaturesGreetingBar :name="auth.user?.name ?? 'User'" />
 
-    <div class="flex items-start justify-between pl-8 pr-[37px] pt-6">
+    <div class="flex items-start justify-between pl-8 pr-9.25 pt-6 lg:px-0 lg:pt-8">
       <div>
-        <h1 class="text-[25px] font-semibold leading-tight text-brand-900">
+        <h1 class="text-[25px] font-semibold leading-tight text-brand-900 lg:text-[30px]">
           Goal Pockets
         </h1>
-        <p class="text-[10px] text-black/65">
+        <p class="text-[10px] text-black/65 lg:text-[13px]">
           Your savings envelopes, one goal each.
         </p>
       </div>
       <NuxtLink
         to="/pockets/new"
         aria-label="Create pocket"
-        class="flex size-[50px] items-center justify-center rounded-full bg-gradient-to-b from-brand-900 to-brand-700 text-white shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+        class="flex size-12.5 items-center justify-center rounded-full bg-gradient-to-b from-brand-900 to-brand-700 text-white shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
       >
         <UIcon
           name="i-lucide-plus"
@@ -43,12 +43,13 @@ function openAllocate(pocketId?: string) {
       :total-saved="account.totalSaved"
       :pocket-count="account.pockets.length"
       :main-balance="account.balance"
+      class="lg:mx-0 lg:mt-6"
       @allocate="openAllocate()"
     />
 
     <ul
       v-if="account.pockets.length > 0"
-      class="mt-[18px] grid grid-cols-2 gap-x-[10px] gap-y-[13px] px-[31px] lg:grid-cols-3 lg:gap-6 lg:px-[22px]"
+      class="mt-4.5 grid grid-cols-2 gap-x-2.5 gap-y-3.25 px-7.75 lg:mt-6 lg:grid-cols-3 lg:gap-6 lg:px-0"
     >
       <li
         v-for="pocket in account.pockets"
@@ -63,11 +64,11 @@ function openAllocate(pocketId?: string) {
 
     <FeaturesEmptyPocketCard
       v-if="account.pockets.length === 0"
-      class="mt-10"
+      class="mt-10 lg:mx-0"
     />
     <FeaturesEmptyPocketCard
       v-else
-      class="mt-[14px]"
+      class="mt-3.5 lg:mx-0 lg:mt-6"
       title="Create a new pocket"
     />
 

@@ -13,7 +13,7 @@ function onInput(e: Event) {
 
 <template>
   <div
-    class="flex items-start border-b border-[#0b153b]/60 font-bold text-[#0b153b] focus-within:shadow-[0_2px_0_0_#153a6e]"
+    class="flex items-start border-b border-brand-900/60 font-bold text-brand-900 focus-within:shadow-[0_2px_0_0_#153a6e]"
     :class="sizeClass"
     style="font-family: Inter, sans-serif"
   >
@@ -27,7 +27,7 @@ function onInput(e: Event) {
       autocomplete="off"
       maxlength="14"
       placeholder="0.00"
-      class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#0b153b]/30"
+      class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-brand-900/30"
       @input="onInput"
     >
   </div>

@@ -1,83 +1,103 @@
 import { defineStore } from 'pinia'
-import { findMockUser } from '~/mocks/users'
 import { useAccountStore } from '~/stores/account'
+import { useCashierStore } from '~/stores/cashier'
+import { useApi } from '~/services'
+import { ApiError, NETWORK_MESSAGE, type RegisterInput } from '~/services/api'
+import type { SessionUser } from '~/types/models'
 
-export interface SessionUser {
-  name: string
-  mobile: string
-  role: 'user' | 'admin'
+type LoginResult = { ok: true } | { ok: false, message: string, retryAfterSeconds?: number }
+type Failure = { ok: false, message: string }
+
+// A call that failed on the way (offline, server error) becomes an ordinary error message.
+// Anything else is a bug: it is logged so it is not hidden behind that message.
+// A lost session (only possible on Change MPIN) goes back to Log in.
+async function guard<T>(run: () => Promise<T>): Promise<T | Failure> {
+  try {
+    return await run()
+  } catch (e) {
+    if (!(e instanceof ApiError)) console.error(e)
+    else if (e.kind === 'session') {
+      await useAuthStore().logout('expired')
+      return { ok: false, message: e.message }
+    }
+    return { ok: false, message: NETWORK_MESSAGE }
+  }
 }
 
-type LoginResult = { ok: true } | { ok: false, message: string }
-
-const MAX_ATTEMPTS = 3
-const LOCK_SECONDS = 30
-
+// Who is logged in. The server owns the session (services/httpApi.ts keeps its access token in
+// memory); this store only remembers the answer. The MPIN is passed straight to the API and never kept.
 export const useAuthStore = defineStore('auth', () => {
-  // The session keeps you logged in after a refresh.
-  // It never contains the MPIN, and it expires after 30 minutes.
-  const user = useCookie<SessionUser | null>('pocketly_session', {
-    default: () => null,
-    sameSite: 'strict',
-    maxAge: 60 * 30,
-    secure: !import.meta.dev
-  })
+  const api = useApi()
+  const user = ref<SessionUser | null>(null)
+  const sessionChecked = ref(false)
 
-  // The last number used on this device, so returning customers
-  // only enter their MPIN. For the demo it starts as the test
-  // customer, as if this phone had logged in before.
+  // The last number used on this device, so returning customers only enter their MPIN
   const lastMobile = useCookie<string>('pocketly_last_mobile', {
-    default: () => '9171234567',
+    default: () => '',
     sameSite: 'strict',
     maxAge: 60 * 60 * 24 * 365,
     secure: !import.meta.dev
   })
 
-  const failedAttempts = ref(0)
-  const lockedUntil = ref(0)
-
   const isLoggedIn = computed(() => user.value !== null)
   const role = computed(() => user.value?.role ?? null)
 
+  // Once per app start: ask the server whether a session is still open (keeps you in after a reload)
+  async function ensureSession() {
+    if (sessionChecked.value) return
+    try {
+      user.value = await api.getSession()
+    } catch {
+      user.value = null
+    }
+    sessionChecked.value = true
+  }
+
+  // Wrong tries and the 30-second lockout are counted in the API layer (and by the server)
   async function login(mobile: string, mpin: string): Promise<LoginResult> {
-    const waitSeconds = Math.ceil((lockedUntil.value - Date.now()) / 1000)
-    if (waitSeconds > 0) {
-      return { ok: false, message: `Too many attempts. Try again in ${waitSeconds} seconds.` }
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 600)) // pretend to call a server
-    const found = findMockUser(mobile, mpin)
-
-    if (!found) {
-      useAccountStore().recordSignIn(mobile, false) // audit log, if the number belongs to someone
-      failedAttempts.value += 1
-      if (failedAttempts.value >= MAX_ATTEMPTS) {
-        failedAttempts.value = 0
-        lockedUntil.value = Date.now() + LOCK_SECONDS * 1000
-        return { ok: false, message: `Too many attempts. Try again in ${LOCK_SECONDS} seconds.` }
-      }
-      return { ok: false, message: 'Incorrect mobile number or MPIN.' }
-    }
-
-    failedAttempts.value = 0
-    user.value = { name: found.name, mobile: found.mobile, role: found.role }
-    lastMobile.value = found.mobile
-    useAccountStore().recordSignIn(found.mobile, true)
+    const result = await guard(() => api.login(mobile, mpin))
+    if (!result.ok) return result
+    user.value = result.user
+    lastMobile.value = result.user.mobile
+    // A customer's home page needs the account; if this fails, the route middleware tries again.
+    // Cashiers and admins have no customer account to load.
+    if (result.user.role === 'customer') await guard(() => useAccountStore().load())
     return { ok: true }
   }
 
-  // Used right after sign-up: the account was just created and the MPIN was
-  // already confirmed, so there is nothing to check again. The session still
-  // holds no MPIN. (In a real app the server would issue this session.)
+  // Sign-up: creates the account and logs in on the server. The app shows the new
+  // customer as logged in only at the end of the sign-up steps, with startSession.
+  const register = (input: RegisterInput) => guard(() => api.register(input))
+
+  // Change MPIN on Settings: the current MPIN is checked by the server in the same request
+  const changeMpin = (currentMpin: string, newMpin: string) => guard(() => api.changeMpin(currentMpin, newMpin))
+
   function startSession(newUser: SessionUser) {
     user.value = newUser
     lastMobile.value = newUser.mobile
   }
 
-  async function logout(reason?: 'idle') {
-    user.value = null // the remembered number stays, only the session ends
+  // After a name change on Personal Information
+  function setName(name: string) {
+    if (user.value) user.value = { ...user.value, name }
+  }
+
+  // Forget everything locally (the server session is already gone or being ended)
+  function clear() {
+    user.value = null
+    useAccountStore().clear()
+    useCashierStore().clear()
+  }
+
+  async function logout(reason?: 'idle' | 'expired') {
+    try {
+      await api.logout()
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e // still log out locally when offline
+    }
+    clear() // the remembered number stays, only the session ends
     await navigateTo(reason ? { path: '/login', query: { reason } } : '/login')
   }
 
-  return { user, lastMobile, isLoggedIn, role, login, startSession, logout }
+  return { user, lastMobile, isLoggedIn, role, sessionChecked, ensureSession, login, register, changeMpin, startSession, setName, clear, logout }
 })

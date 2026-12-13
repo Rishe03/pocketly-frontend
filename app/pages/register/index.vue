@@ -58,42 +58,43 @@ async function onSubmit() {
     mobile: digitsOnly(mobile.value),
     email: email.value.trim().toLowerCase()
   })
-  await navigateTo('/register/verify')
+  await navigateTo('/register/mpin')
 }
 
 const fieldBase
-  = 'h-[46px] w-full rounded-[10px] border-[0.6px] border-[#808080]/30 text-[#0b153b] outline-none focus-visible:border-[#153a6e] focus-visible:ring-2 focus-visible:ring-[#153a6e]/30 aria-invalid:border-[#b3261e] lg:h-12'
-const textField = `${fieldBase} bg-white px-[13px] text-[10px] placeholder:text-black/30 lg:text-sm`
-const mobileField = `${fieldBase} bg-[#f3f6f9] pl-[15px] pr-[13px] text-[13px] font-medium placeholder:text-[#0b153b]/40 lg:bg-white lg:text-base`
-const labelCls = 'block pl-[3px] text-[9px] font-semibold text-black/60 lg:text-xs'
-const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:text-xs'
+  = 'h-11.5 w-full rounded-[10px] border-[0.6px] border-[#808080]/30 text-brand-900 outline-none focus-visible:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700/30 aria-invalid:border-[#b3261e] lg:h-12'
+const textField = `${fieldBase} bg-white px-3.25 text-[10px] placeholder:text-black/30 lg:text-sm`
+const mobileField = `${fieldBase} bg-[#f3f6f9] pl-3.75 pr-3.25 text-[13px] font-medium placeholder:text-brand-900/40 lg:bg-white lg:text-base`
+const labelCls = 'block pl-0.75 text-[10px] font-semibold text-black/60 lg:text-xs'
+const errorCls = 'mt-1.25 pl-0.75 text-[10px] font-medium text-[#b3261e] lg:text-xs'
 </script>
 
 <template>
-  <div class="flex min-h-dvh w-full flex-col pb-[40px] lg:min-h-0 lg:max-w-[460px] lg:py-12">
+  <div class="flex min-h-dvh w-full flex-col pb-10 lg:min-h-0 lg:max-w-115 lg:py-12">
     <FeaturesAuthStepHeader
       title="Create Account"
       :step="1"
+      :total="4"
       back-to="/login"
       back-label="Back to log in"
     />
 
     <form
       novalidate
-      class="flex flex-1 flex-col px-[26px]"
+      class="flex flex-1 flex-col px-6.5"
       @submit.prevent="onSubmit"
     >
-      <h1 class="mt-[37px] pl-[9px] text-[25px] font-semibold text-[#0b153b] lg:text-[32px]">
+      <h1 class="mt-9.25 pl-2.25 text-[25px] font-semibold text-brand-900 lg:text-[32px]">
         Create your Account
       </h1>
-      <p class="mt-[9px] pl-[11px] text-[11px] font-medium text-black/60 lg:text-sm">
+      <p class="mt-2.25 pl-2.75 text-[11px] font-medium text-black/60 lg:text-sm">
         It takes about a minute. Your account starts at ₱0.00.
       </p>
 
       <!-- Full name -->
       <label
         for="fullName"
-        :class="[labelCls, 'mt-[35px]']"
+        :class="[labelCls, 'mt-8.75']"
       >Full name</label>
       <input
         id="fullName"
@@ -104,7 +105,7 @@ const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
         autocomplete="name"
         maxlength="60"
         placeholder="Enter your name"
-        :class="[textField, 'mt-[7px]']"
+        :class="[textField, 'mt-1.75']"
         :aria-invalid="!!shown.fullName"
         :aria-describedby="shown.fullName ? 'fullName-error' : undefined"
         @blur="touched.fullName = true"
@@ -121,14 +122,14 @@ const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
       <!-- Mobile number -->
       <label
         for="mobile"
-        :class="[labelCls, 'mt-[35px]']"
+        :class="[labelCls, 'mt-8.75']"
       >
         Mobile Number<span class="sr-only"> (country code +63)</span>
       </label>
-      <div class="mt-[9px] flex gap-[18px]">
+      <div class="mt-2.25 flex gap-4.5">
         <span
           aria-hidden="true"
-          class="flex h-[46px] w-[59px] shrink-0 items-center justify-center rounded-[10px] border-[0.6px] border-[#808080]/30 bg-[#e2e9f0] text-[12px] font-medium text-[#0b153b] lg:h-12 lg:text-sm"
+          class="flex h-11.5 w-14.75 shrink-0 items-center justify-center rounded-[10px] border-[0.6px] border-[#808080]/30 bg-[#e2e9f0] text-[12px] font-medium text-brand-900 lg:h-12 lg:text-sm"
         >
           +63
         </span>
@@ -159,15 +160,15 @@ const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
       </p>
       <p
         id="mobile-help"
-        class="mt-[14px] pl-[3px] text-[9px] text-black/60 lg:text-xs"
+        class="mt-3.5 pl-0.75 text-[10px] text-black/60 lg:text-xs"
       >
-        This is your login. We will send a code to verify it.
+        This is your login. Use a number you own.
       </p>
 
       <!-- Email -->
       <label
         for="email"
-        :class="[labelCls, 'mt-[22px]']"
+        :class="[labelCls, 'mt-5.5']"
       >Email</label>
       <input
         id="email"
@@ -180,7 +181,7 @@ const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
         autocapitalize="off"
         maxlength="254"
         placeholder="Enter your email"
-        :class="[textField, 'mt-[7px]']"
+        :class="[textField, 'mt-1.75']"
         :aria-invalid="!!shown.email"
         :aria-describedby="shown.email ? 'email-error' : undefined"
         @blur="touched.email = true"
@@ -195,8 +196,8 @@ const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
       </p>
 
       <!-- Terms -->
-      <div class="mt-[23px] flex items-start gap-[10px] pl-[5px]">
-        <div class="relative mt-[3px] size-[24px] shrink-0">
+      <div class="mt-5.75 flex items-start gap-2.5 pl-1.25">
+        <div class="relative mt-0.75 size-6 shrink-0">
           <input
             id="agree"
             ref="agreeInput"
@@ -208,7 +209,7 @@ const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
           >
           <span
             aria-hidden="true"
-            class="pointer-events-none absolute inset-0 grid place-items-center rounded-[5px] border border-[#808080]/20 bg-[#f2f5f8] text-white peer-checked:border-[#0b153b] peer-checked:bg-[#0b153b] peer-focus-visible:ring-2 peer-focus-visible:ring-[#153a6e]/40 peer-aria-invalid:border-[#b3261e] lg:bg-white"
+            class="pointer-events-none absolute inset-0 grid place-items-center rounded-[5px] border border-[#808080]/20 bg-brand-50 text-white peer-checked:border-brand-900 peer-checked:bg-brand-900 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-700/40 peer-aria-invalid:border-[#b3261e] lg:bg-white"
           >
             <UIcon
               v-if="agreed"
@@ -219,7 +220,7 @@ const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
         </div>
         <label
           for="agree"
-          class="max-w-[275px] text-[10px] text-black lg:max-w-none lg:text-xs"
+          class="max-w-68.75 text-[10px] text-black lg:max-w-none lg:text-xs"
         >
           I agree to the
           <NuxtLink
@@ -239,7 +240,7 @@ const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
         v-if="shown.agreed"
         id="agree-error"
         role="alert"
-        :class="[errorCls, 'pl-[42px]']"
+        :class="[errorCls, 'pl-10.5']"
       >
         {{ shown.agreed }}
       </p>
@@ -247,12 +248,12 @@ const errorCls = 'mt-[5px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
       <!-- Submit -->
       <button
         type="submit"
-        class="mx-auto mt-auto h-[46px] w-full max-w-[277px] rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99] lg:mt-10 lg:h-12 lg:text-sm"
+        class="mx-auto mt-auto h-11.5 w-full max-w-69.25 rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99] lg:mt-10 lg:h-12 lg:text-sm"
       >
-        Send a verification code
+        Continue
       </button>
 
-      <p class="mt-[20px] text-center text-[10px] text-black/60 lg:text-xs">
+      <p class="mt-5 text-center text-[10px] text-black/60 lg:text-xs">
         Already have an account?
         <NuxtLink
           to="/login"

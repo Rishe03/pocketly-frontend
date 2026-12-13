@@ -1,12 +1,17 @@
+import { useAccountStore } from '~/stores/account'
 import { useAuthStore } from '~/stores/auth'
+import { ApiError, NETWORK_MESSAGE } from '~/services/api'
+import { areaOf, canOpen, homeFor } from '~/utils/roles'
 
+// Open to everyone, logged in or not
 const publicRoutes = ['/login', '/register', '/forgot-mpin', '/terms', '/security', '/welcome']
 
-export default defineNuxtRouteMiddleware((to) => {
+export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuthStore()
+  await auth.ensureSession() // once per app start: is a server session still open?
 
   // A route is public if it matches exactly, or sits under a public route
-  // (e.g. /register/verify, /register/mpin)
+  // (e.g. /register/mpin)
   const isPublic = publicRoutes.some(
     route => to.path === route || to.path.startsWith(`${route}/`)
   )
@@ -16,8 +21,28 @@ export default defineNuxtRouteMiddleware((to) => {
   if (!auth.isLoggedIn && !isPublic) return navigateTo(to.path === '/' ? '/welcome' : '/login')
 
   // Already logged in: no need to see the login or welcome page again
-  if (auth.isLoggedIn && (to.path === '/login' || to.path === '/welcome')) return navigateTo('/')
+  if (auth.isLoggedIn && (to.path === '/login' || to.path === '/welcome')) return navigateTo(homeFor(auth.role))
 
-  // Only admins can open /admin pages
-  if (to.path.startsWith('/admin') && auth.role !== 'admin') return navigateTo('/')
+  if (isPublic || !auth.role) return
+
+  // Each private page belongs to one area: customer pages (Home, pockets, cash-in…),
+  // /cashier (cashiers and admins) or /admin (admins only). Anyone outside the area goes to their own home,
+  // so a customer never sees the counter and a cashier never sees an empty customer Home.
+  const area = areaOf(to.path)
+  if (!canOpen(auth.role, area)) return navigateTo(homeFor(auth.role), { replace: true })
+
+  // Customer pages need the customer's data before they render (page middleware may look things up)
+  const account = useAccountStore()
+  if (area === 'customer' && !account.loaded) {
+    try {
+      await account.load()
+    } catch (e) {
+      if (e instanceof ApiError && e.kind === 'session') {
+        auth.clear()
+        return navigateTo({ path: '/login', query: { reason: 'expired' } })
+      }
+      if (!(e instanceof ApiError)) console.error(e) // a bug, not the network: keep it visible
+      throw createError({ statusCode: 503, statusMessage: NETWORK_MESSAGE, fatal: true })
+    }
+  }
 })

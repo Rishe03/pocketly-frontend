@@ -1,5 +1,5 @@
 import { todayISO } from '~/utils/dates'
-import type { Pocket } from '~/mocks/accounts'
+import type { Pocket } from '~/types/models'
 
 // Locked until the lock date arrives: that day itself is already free
 export const isPocketLocked = (pocket: Pocket) =>

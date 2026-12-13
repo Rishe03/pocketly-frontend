@@ -30,7 +30,7 @@ defineExpose({ reset })
     />
 
     <div class="text-center">
-      <p class="mt-[15px] text-[11px] text-[#123a63]">
+      <p class="mt-3.75 text-[11px] text-[#123a63]">
         {{ step }}
       </p>
       <h1 class="mt-[3.5px] text-[15px] font-bold text-[#0a0a0a] lg:text-lg">
@@ -44,18 +44,18 @@ defineExpose({ reset })
     <FeaturesPinDots
       :filled="pin.length"
       :total="4"
-      class="mt-[25px]"
+      class="mt-6.25"
     />
 
     <p
-      class="mt-[12px] min-h-[16px] px-[28px] text-center text-[9px] font-medium text-[#b3261e]"
+      class="mt-3 min-h-4 px-7 text-center text-[10px] font-medium text-[#b3261e]"
       aria-live="assertive"
       aria-atomic="true"
     >
       {{ pin.length === 0 ? message : '' }}
     </p>
 
-    <div class="mt-auto px-[35px] pb-[62px] pt-4 lg:mt-8 lg:pb-0">
+    <div class="mt-auto px-8.75 pb-15.5 pt-4 lg:mt-8 lg:pb-0">
       <FeaturesPinKeypad
         :disabled="disabled"
         :pressed="pressed"

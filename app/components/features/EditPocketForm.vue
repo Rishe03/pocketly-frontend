@@ -8,6 +8,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const account = useAccountStore()
 const pocket = computed(() => account.getPocket(props.pocketId))
+const busy = ref(false) // a request is on its way: block a second tap
 
 const start = pocket.value
 const name = ref(start?.name ?? '')
@@ -80,7 +81,10 @@ async function onSubmit() {
     emit('close')
     return
   }
-  const result = account.updatePocket(pocket.value.id, { name: cleanName.value, target: target.value, lockUntil: newLock.value })
+  if (busy.value) return
+  busy.value = true
+  const result = await account.updatePocket(pocket.value.id, { name: cleanName.value, target: target.value, lockUntil: newLock.value })
+  busy.value = false
   if (!result.ok) {
     formError.value = result.message
     return
@@ -90,27 +94,27 @@ async function onSubmit() {
 
 const show = (key: 'name' | 'target' | 'lock') => (submitted.value ? errors.value[key] : '')
 
-const labelCls = 'block pl-[3px] text-[9px] font-semibold text-black/65 lg:text-xs'
+const labelCls = 'block pl-0.75 text-[10px] font-semibold text-black/65 lg:text-xs'
 const inputCls
-  = 'mt-[6px] h-[42px] w-full rounded-[10px] border-[0.6px] border-[#808080]/30 bg-white px-[14px] text-[12px] text-[#0b153b] outline-none placeholder:text-[#4a5b73]/40 focus-visible:border-[#153a6e] focus-visible:ring-2 focus-visible:ring-[#153a6e]/30 aria-invalid:border-[#b3261e] lg:h-12 lg:text-sm'
-const errorCls = 'mt-[4px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:text-xs'
+  = 'mt-1.5 h-10.5 w-full rounded-[10px] border-[0.6px] border-[#808080]/30 bg-white px-3.5 text-[12px] text-brand-900 outline-none placeholder:text-[#4a5b73]/40 focus-visible:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700/30 aria-invalid:border-[#b3261e] lg:h-12 lg:text-sm'
+const errorCls = 'mt-1 pl-0.75 text-[10px] font-medium text-[#b3261e] lg:text-xs'
 </script>
 
 <template>
   <form
     v-if="pocket"
-    class="pb-[17px]"
+    class="pb-4.25"
     novalidate
     @submit.prevent="onSubmit"
   >
-    <div class="flex items-center justify-between pl-[32px] pr-[12px] pt-[28px]">
-      <h2 class="text-[15px] font-semibold text-[#0b153b]">
+    <div class="flex items-center justify-between pl-8 pr-3 pt-7">
+      <h2 class="text-[15px] font-semibold text-brand-900">
         Edit pocket
       </h2>
       <button
         type="button"
         aria-label="Close"
-        class="grid size-[40px] place-items-center rounded-full text-[#0b153b] focus-visible:outline-2 focus-visible:outline-[#153a6e]"
+        class="grid size-10 place-items-center rounded-full text-brand-900 focus-visible:outline-2 focus-visible:outline-brand-700"
         @click="emit('close')"
       >
         <UIcon
@@ -121,11 +125,11 @@ const errorCls = 'mt-[4px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
       </button>
     </div>
 
-    <p class="mx-[33px] mt-[2px] text-[9px] text-[#4a5b73] lg:text-xs">
+    <p class="mx-8.25 mt-0.5 text-[10px] text-[#4a5b73] lg:text-xs">
       {{ formatPesoTrim(pocket.saved) }} saved so far. Changes are added to your audit logs.
     </p>
 
-    <div class="mx-[31px] mt-[16px] flex flex-col gap-[14px]">
+    <div class="mx-7.75 mt-4 flex flex-col gap-3.5">
       <div>
         <label
           for="edit-name"
@@ -158,7 +162,7 @@ const errorCls = 'mt-[4px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
         >Target amount<span class="sr-only"> in pesos</span></label>
         <div class="relative">
           <span
-            class="pointer-events-none absolute left-[14px] top-[calc(50%+3px)] -translate-y-1/2 text-[12px] font-semibold text-[#0b153b] lg:text-sm"
+            class="pointer-events-none absolute left-3.5 top-[calc(50%+3px)] -translate-y-1/2 text-[12px] font-semibold text-brand-900 lg:text-sm"
             aria-hidden="true"
           >₱</span>
           <input
@@ -169,7 +173,7 @@ const errorCls = 'mt-[4px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
             inputmode="decimal"
             autocomplete="off"
             maxlength="14"
-            :class="[inputCls, 'pl-[28px]']"
+            :class="[inputCls, 'pl-7']"
             :aria-invalid="!!show('target')"
             aria-describedby="edit-target-error"
             @input="onTargetInput"
@@ -188,12 +192,12 @@ const errorCls = 'mt-[4px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
         <legend :class="labelCls">
           Lock
         </legend>
-        <div class="mt-[6px] flex items-center justify-between gap-3 rounded-[10px] bg-[#c9d6e5]/45 px-[14px] py-[9px]">
-          <span class="text-[10px] text-[#0b153b] lg:text-sm">
+        <div class="mt-1.5 flex items-center justify-between gap-3 rounded-[10px] bg-[#c9d6e5]/45 px-3.5 py-2.25">
+          <span class="text-[10px] text-brand-900 lg:text-sm">
             No withdrawals until a date
             <span
               v-if="lockedNow"
-              class="block text-[8px] text-[#6b4300] lg:text-xs"
+              class="block text-[10px] text-[#6b4300] lg:text-xs"
             >Locked now: the date can only move later.</span>
           </span>
           <UiToggleSwitch
@@ -229,15 +233,17 @@ const errorCls = 'mt-[4px] pl-[3px] text-[9px] font-medium text-[#b3261e] lg:tex
 
     <UiFieldError
       v-if="formError"
-      class="mx-[31px]"
+      class="mx-7.75"
     >
       {{ formError }}
     </UiFieldError>
 
-    <div class="mt-[14px] px-[58px]">
+    <div class="mt-3.5 px-14.5">
       <button
         type="submit"
-        class="flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] px-2 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99]"
+        :disabled="busy"
+        :aria-busy="busy"
+        class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] px-2 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99]"
       >
         {{ changed ? 'Save changes' : 'Done' }}
       </button>

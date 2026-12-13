@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useRegistrationStore } from '~/stores/registration'
 import { useMpinDraft } from '~/composables/useMpinDraft'
-import { registerMockUser } from '~/mocks/users'
+import { useAuthStore } from '~/stores/auth'
+import { NETWORK_MESSAGE } from '~/services/api'
 
 definePageMeta({
   layout: 'auth',
@@ -14,6 +15,7 @@ definePageMeta({
 const MAX_MISMATCHES = 3
 
 const registration = useRegistrationStore()
+const auth = useAuthStore()
 const draft = useMpinDraft()
 
 const entry = ref<{ reset: () => void } | null>(null)
@@ -26,15 +28,29 @@ async function onComplete(pin: string) {
   await new Promise(resolve => setTimeout(resolve, 250))
 
   if (draft.matches(pin)) {
-    const created = registerMockUser(registration.fullName, registration.mobile, pin)
-    draft.clear()
-    if (!created) {
-      // Number already has an account: say so, then send them to Log in
-      message.value = 'We could not create this account. Try logging in instead.'
+    // The server creates the account; the MPIN is sent once and not kept
+    const result = await auth.register({
+      fullName: registration.fullName,
+      mobile: registration.mobile,
+      email: registration.email,
+      mpin: pin
+    })
+    if (!result.ok && result.message === NETWORK_MESSAGE) {
+      // Nothing was created: they can try the confirmation again
+      message.value = result.message
       entry.value?.reset()
+      busy.value = false
+      return
+    }
+    draft.clear()
+    if (!result.ok) {
+      // For example the number already has an account: say so, then move on
+      message.value = result.message
+      entry.value?.reset()
+      const next = /log in|already registered/i.test(result.message) ? '/login' : '/register'
       registration.reset()
       await new Promise(resolve => setTimeout(resolve, 2000))
-      await navigateTo('/login')
+      await navigateTo(next)
       return
     }
     registration.setMpinSet()
@@ -62,7 +78,8 @@ onBeforeUnmount(() => draft.clear())
     ref="entry"
     title="Confirm MPIN"
     heading="Confirm your MPIN"
-    :step="4"
+    :step="3"
+    :total="4"
     back-to="/register/mpin"
     back-label="Back to create your MPIN"
     :message="message"

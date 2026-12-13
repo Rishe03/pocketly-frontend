@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { useAccountStore } from '~/stores/account'
-import { useAuthStore } from '~/stores/auth'
 
 const emit = defineEmits<{ close: [] }>()
 
-const auth = useAuthStore()
+// Customers cannot close their own account through the backend (only an admin can, after a
+// check), so this sheet explains what to clear first and sends the request to support.
 const account = useAccountStore()
-const { check, locked, statusText } = useMpinCheck()
-const busy = ref(false)
 
 // Money and open requests must be cleared first
 const blockers = computed(() => {
@@ -17,34 +15,18 @@ const blockers = computed(() => {
   if (account.transactions.some(t => t.status === 'pending')) list.push('You still have a pending request.')
   return list
 })
-
-async function onComplete(entered: string) {
-  busy.value = true
-  if (!(await check(entered))) {
-    reset()
-    busy.value = false
-    return
-  }
-  account.closeAccount()
-  await auth.logout()
-}
-
-const { pin, pressed, addDigit, deleteDigit, reset } = usePinInput({
-  disabled: () => busy.value || locked.value,
-  onComplete
-})
 </script>
 
 <template>
-  <div class="pb-[24px]">
-    <div class="flex items-center justify-between pl-[32px] pr-[12px] pt-[28px]">
-      <h2 class="text-[15px] font-semibold text-[#0b153b]">
+  <div class="pb-6">
+    <div class="flex items-center justify-between pl-8 pr-3 pt-7">
+      <h2 class="text-[15px] font-semibold text-brand-900">
         Close my account
       </h2>
       <button
         type="button"
         aria-label="Close"
-        class="grid size-[40px] place-items-center rounded-full text-[#0b153b] focus-visible:outline-2 focus-visible:outline-[#153a6e]"
+        class="grid size-10 place-items-center rounded-full text-brand-900 focus-visible:outline-2 focus-visible:outline-brand-700"
         @click="emit('close')"
       >
         <UIcon
@@ -55,13 +37,13 @@ const { pin, pressed, addDigit, deleteDigit, reset } = usePinInput({
       </button>
     </div>
 
-    <p class="px-[32px] text-[11px] text-[#4a5b73]">
-      This closes your Pocketly account for good and frees your mobile number. It cannot be undone.
+    <p class="px-8 text-[11px] text-[#4a5b73]">
+      Closing is done by Pocketly support after a quick check. It closes your account for good and cannot be undone.
     </p>
 
     <ul
       v-if="blockers.length > 0"
-      class="mx-[32px] mt-[14px] list-disc rounded-[15px] bg-[#fff4db] py-[12px] pl-[30px] pr-[16px] text-[10px] text-[#6b4300]"
+      class="mx-8 mt-3.5 list-disc rounded-[15px] bg-[#fff4db] py-3 pl-7.5 pr-4 text-[10px] text-[#6b4300]"
     >
       <li
         v-for="b in blockers"
@@ -69,34 +51,18 @@ const { pin, pressed, addDigit, deleteDigit, reset } = usePinInput({
       >
         {{ b }}
       </li>
-      <li class="list-none -ml-[14px] mt-1 font-semibold">
-        Withdraw everything first, then try again.
+      <li class="-ml-3.5 mt-1 list-none font-semibold">
+        Withdraw everything first, then ask support.
       </li>
     </ul>
 
-    <template v-else>
-      <p class="mt-[16px] px-[32px] text-[11px] font-semibold text-[#0b153b]">
-        Enter your MPIN to close it.
-      </p>
-      <FeaturesPinDots
-        :filled="pin.length"
-        :total="4"
-        class="mt-[16px]"
-      />
-      <p
-        class="mt-[8px] min-h-[16px] px-[28px] text-center text-[9px] font-medium text-[#b3261e]"
-        aria-live="assertive"
+    <div class="mt-5 px-14.5">
+      <NuxtLink
+        :to="{ path: '/support', query: { topic: 'account', back: '/settings' } }"
+        class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99]"
       >
-        {{ statusText }}
-      </p>
-      <div class="mt-[8px] px-[35px]">
-        <FeaturesPinKeypad
-          :disabled="busy || locked"
-          :pressed="pressed"
-          @digit="addDigit"
-          @delete="deleteDigit"
-        />
-      </div>
-    </template>
+        Ask support to close it
+      </NuxtLink>
+    </div>
   </div>
 </template>

@@ -12,12 +12,12 @@ withDefaults(
 </script>
 
 <template>
-  <header class="pt-[32px] lg:pt-0">
-    <div class="flex h-11 items-center justify-between pr-[31px]">
+  <header class="pt-8 lg:pt-0">
+    <div class="flex h-11 items-center justify-between pr-7.75">
       <NuxtLink
         :to="backTo"
         :aria-label="backLabel"
-        class="ml-[34px] flex h-11 items-center gap-[2px] rounded-[10px] text-[15px] font-semibold text-[#0b153b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] lg:text-lg"
+        class="ml-8.5 flex h-11 items-center gap-0.5 rounded-[10px] text-[15px] font-semibold text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-lg"
       >
         <UIcon
           name="i-lucide-chevron-left"
@@ -26,13 +26,13 @@ withDefaults(
         />
         {{ title }}
       </NuxtLink>
-      <p class="text-[9px] font-medium text-black/60 lg:text-xs">
+      <p class="text-[10px] font-medium text-black/60 lg:text-xs">
         Step {{ step }} of {{ total }}
       </p>
     </div>
 
     <div
-      class="ml-[48px] mt-px flex gap-[6px]"
+      class="ml-12 mt-px flex gap-1.5"
       role="progressbar"
       :aria-label="`Step ${step} of ${total}`"
       aria-valuemin="1"
@@ -42,7 +42,7 @@ withDefaults(
       <span
         v-for="n in step"
         :key="n"
-        class="h-[5px] w-[56px] rounded-[5px] bg-[#0b153b]"
+        class="h-1.25 w-14 rounded-[5px] bg-brand-900"
       />
     </div>
   </header>

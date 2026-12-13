@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PocketActivity } from '~/mocks/accounts'
+import type { PocketActivity } from '~/types/models'
 import { useAccountStore } from '~/stores/account'
 
 definePageMeta({
@@ -53,7 +53,7 @@ function activityTitle(item: PocketActivity) {
 const activityLabel = { opening: 'Opening deposit', allocation: 'Allocation', withdrawal: 'Withdrawal' } as const
 
 const actionCls
-  = 'mx-auto flex h-[53px] w-[114px] flex-col items-center justify-center gap-[2px] rounded-[20px] text-[11px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] lg:text-sm'
+  = 'mx-auto flex h-13.25 w-28.5 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-sm'
 </script>
 
 <template>
@@ -67,12 +67,12 @@ const actionCls
       back-label="Back to Goal Pockets"
     >
       <span
-        class="flex h-[19px] w-[60px] items-center justify-center gap-[5px] rounded-[20px] text-[8px] font-bold"
+        class="flex h-4.75 w-15 items-center justify-center gap-1.25 rounded-[20px] text-[10px] font-bold"
         :class="chip.cls"
       >
         <span
           v-if="chip.dot"
-          class="size-[6px] rounded-full bg-[#36b517]"
+          class="size-1.5 rounded-full bg-[#36b517]"
           aria-hidden="true"
         />
         {{ chip.text }}
@@ -82,12 +82,12 @@ const actionCls
         type="button"
         aria-label="Edit pocket"
         aria-haspopup="dialog"
-        class="grid size-[34px] place-items-center rounded-full bg-[#e3e9f4] text-[#0b153b] hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+        class="grid size-8.5 place-items-center rounded-full bg-[#e3e9f4] text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
         @click="editOpen = true"
       >
         <UIcon
           name="i-lucide-pencil"
-          class="size-[15px]"
+          class="size-3.75"
           aria-hidden="true"
         />
       </button>
@@ -96,20 +96,20 @@ const actionCls
     <!-- Summary card -->
     <section
       aria-label="Pocket summary"
-      class="mx-[12px] mt-[23px] min-h-[165px] rounded-[25px] bg-[linear-gradient(90deg,#0b1f3b_0%,#153a6e_74.519%,#2f5d8c_99.99%)] px-[21px] pb-[20px] pt-[21px] text-white shadow-[0_4px_5px_rgba(0,0,0,0.25)] backdrop-blur-[2px]"
+      class="mx-3 mt-5.75 min-h-41.25 rounded-[25px] bg-[linear-gradient(90deg,#0b1f3b_0%,#153a6e_74.519%,#2f5d8c_99.99%)] px-5.25 pb-5 pt-5.25 text-white shadow-[0_4px_5px_rgba(0,0,0,0.25)] backdrop-blur-[2px]"
     >
-      <div class="flex items-start gap-[14px] pl-[17px]">
+      <div class="flex items-start gap-3.5 pl-4.25">
         <UiPocketJar
           :percent="percent"
           light
           large
         />
-        <div class="pt-[4px]">
+        <div class="pt-1">
           <p class="text-[10px] text-white/80 lg:text-xs">
             Saved so far
           </p>
           <p
-            class="text-[20px] font-bold leading-[22px]"
+            class="text-[20px] font-bold leading-5.5"
             style="font-family: Inter, sans-serif"
           >
             {{ formatPesoTrim(pocket.saved) }}
@@ -120,7 +120,7 @@ const actionCls
         </div>
       </div>
 
-      <div class="mt-[16px] flex items-baseline justify-between text-[11px] lg:text-sm">
+      <div class="mt-4 flex items-baseline justify-between text-[11px] lg:text-sm">
         <p class="text-white/80">
           {{ formatPesoTrim(toGo) }} to go
         </p>
@@ -131,13 +131,13 @@ const actionCls
       <UiProgressBar
         :value="percent"
         :label="`${pocket.name} progress`"
-        size-class="mt-[4px] h-[9px] rounded-full"
+        size-class="mt-1 h-2.25 rounded-full"
         track-class="bg-white/30"
         fill-class="rounded-full bg-white"
       />
       <p
         v-if="pocket.lockUntil"
-        class="mt-[6px] pl-px text-[10px] text-white/80 lg:text-xs"
+        class="mt-1.5 pl-px text-[10px] text-white/80 lg:text-xs"
       >
         Lock until {{ lockDate }}
       </p>
@@ -146,7 +146,7 @@ const actionCls
     <!-- Actions -->
     <nav
       aria-label="Pocket actions"
-      class="ml-[26px] mr-[13px] mt-[39px] grid grid-cols-3"
+      class="ml-6.5 mr-3.25 mt-9.75 grid grid-cols-3"
     >
       <button
         type="button"
@@ -156,7 +156,7 @@ const actionCls
       >
         <UIcon
           name="i-lucide-plus"
-          class="size-[18px]"
+          class="size-4.5"
           aria-hidden="true"
         />
         Add funds
@@ -170,7 +170,7 @@ const actionCls
       >
         <UIcon
           name="i-lucide-arrow-up-to-line"
-          class="size-[18px]"
+          class="size-4.5"
           aria-hidden="true"
         />
         Withdraw
@@ -184,7 +184,7 @@ const actionCls
       >
         <UIcon
           name="i-lucide-arrow-up-to-line"
-          class="size-[18px]"
+          class="size-4.5"
           aria-hidden="true"
         />
         Withdraw
@@ -196,7 +196,7 @@ const actionCls
       >
         <UIcon
           name="i-lucide-container"
-          class="size-[18px]"
+          class="size-4.5"
           aria-hidden="true"
         />
         All pockets
@@ -208,39 +208,45 @@ const actionCls
       v-if="complete || locked"
       id="pocket-banner"
       role="status"
-      class="mx-[25px] mt-[11px] flex h-[64px] items-center gap-[16px] rounded-[25px] pl-[30px] pr-[16px]"
+      class="mx-6.25 mt-2.75 flex h-16 items-center gap-4 rounded-[25px] pl-7.5 pr-4"
       :class="complete ? 'bg-[#e3f1ea] text-[#0f5132]' : 'bg-[#fff4db] text-[#6b4300]'"
     >
       <UIcon
         :name="complete ? 'i-lucide-check' : 'i-lucide-lock'"
-        class="size-[17px] shrink-0"
+        class="size-4.25 shrink-0"
         aria-hidden="true"
       />
       <div>
         <p class="text-[10px] font-medium lg:text-xs">
           {{ bannerTitle }}
         </p>
-        <p class="text-[9px] lg:text-xs">
+        <p class="text-[10px] lg:text-xs">
           {{ bannerBody }}
         </p>
       </div>
     </div>
 
+    <!-- When it will be full, and a planner to change that -->
+    <FeaturesGoalTimeline
+      :pocket-id="pocket.id"
+      @add-funds="allocateOpen = true"
+    />
+
     <!-- Activity -->
     <h2
-      class="pl-[23px] text-[16px] font-bold text-[#0a0a0a] lg:text-lg"
-      :class="complete || locked ? 'mt-[12px]' : 'mt-[28px]'"
+      class="pl-5.75 text-[16px] font-bold text-[#0a0a0a] lg:text-lg"
+      :class="complete || locked ? 'mt-3' : 'mt-7'"
     >
       Pocket activity
     </h2>
-    <ul class="mx-[22px] mt-[4px]">
+    <ul class="mx-5.5 mt-1">
       <li
         v-for="item in pocket.activity"
         :key="item.id"
-        class="flex h-[50px] items-center gap-[10px] border-b border-[#d9dfe8]"
+        class="flex h-12.5 items-center gap-2.5 border-b border-[#d9dfe8]"
       >
         <span
-          class="grid size-[31px] shrink-0 place-items-center rounded-full"
+          class="grid size-7.75 shrink-0 place-items-center rounded-full"
           :class="item.type === 'withdrawal' ? 'bg-[#fdecea] text-[#7a1a12]' : 'bg-[#e3f1ea] text-[#0f5132]'"
         >
           <UIcon
@@ -257,7 +263,7 @@ const actionCls
             {{ formatMonthDay(item.date) }} · {{ activityLabel[item.type] }}
           </p>
         </div>
-        <p class="w-[60px] shrink-0 text-center text-[11px] font-bold text-[#0a0a0a] lg:text-sm">
+        <p class="w-15 shrink-0 text-center text-[11px] font-bold text-[#0a0a0a] lg:text-sm">
           {{ item.amount === 0 ? '' : item.type === 'withdrawal' ? '−' : '+' }}{{ formatPesoTrim(item.amount) }}
         </p>
       </li>

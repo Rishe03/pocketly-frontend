@@ -10,6 +10,7 @@ const preselected = props.pocketId ? account.getPocket(props.pocketId) : undefin
 const selectedId = ref(preselected && preselected.saved < preselected.target ? preselected.id : '')
 const amountText = ref('')
 const formError = ref('')
+const busy = ref(false) // a request is on its way: block a second tap
 
 const pocket = computed(() => account.getPocket(selectedId.value))
 const amount = computed(() => parseAmountText(amountText.value))
@@ -51,9 +52,12 @@ function useMax() {
   amountText.value = formatAmountText(String(maxAllowed.value))
 }
 
-function onSubmit() {
+async function onSubmit() {
+  if (busy.value) return
   if (!ready.value || !pocket.value) return
-  const result = account.allocate(pocket.value.id, amount.value)
+  busy.value = true
+  const result = await account.allocate(pocket.value.id, amount.value)
+  busy.value = false
   if (!result.ok) {
     formError.value = result.message
     return
@@ -62,23 +66,23 @@ function onSubmit() {
 }
 
 const chipCls
-  = 'h-[30px] w-[67px] rounded-[8px] bg-[#e4eaf2] text-[10px] font-semibold text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] disabled:cursor-not-allowed disabled:opacity-40'
+  = 'h-7.5 w-16.75 rounded-[8px] bg-[#e4eaf2] text-[10px] font-semibold text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-40'
 </script>
 
 <template>
   <form
-    class="pb-[17px]"
+    class="pb-4.25"
     novalidate
     @submit.prevent="onSubmit"
   >
-    <div class="flex items-center justify-between pl-[32px] pr-[12px] pt-[28px]">
-      <h2 class="text-[15px] font-semibold text-[#0b153b]">
+    <div class="flex items-center justify-between pl-8 pr-3 pt-7">
+      <h2 class="text-[15px] font-semibold text-brand-900">
         Allocate to pocket
       </h2>
       <button
         type="button"
         aria-label="Close"
-        class="grid size-[40px] place-items-center rounded-full text-[#0b153b] focus-visible:outline-2 focus-visible:outline-[#153a6e]"
+        class="grid size-10 place-items-center rounded-full text-brand-900 focus-visible:outline-2 focus-visible:outline-brand-700"
         @click="emit('close')"
       >
         <UIcon
@@ -89,8 +93,8 @@ const chipCls
       </button>
     </div>
 
-    <div class="mx-[31px] mt-[7px] flex h-[66px] items-center gap-[19px] rounded-[15px] bg-[#c9d6e5]/45 pl-[17px]">
-      <span class="grid size-[40px] place-items-center rounded-[12px] bg-[linear-gradient(135deg,#0b1f3b,#2f5d8c)] text-white">
+    <div class="mx-7.75 mt-1.75 flex h-16.5 items-center gap-4.75 rounded-[15px] bg-[#c9d6e5]/45 pl-4.25">
+      <span class="grid size-10 place-items-center rounded-[12px] bg-[linear-gradient(135deg,#0b1f3b,#2f5d8c)] text-white">
         <UIcon
           name="i-lucide-wallet"
           class="size-5"
@@ -98,10 +102,10 @@ const chipCls
         />
       </span>
       <div>
-        <p class="text-[9px] font-medium text-black/50">
+        <p class="text-[10px] font-medium text-black/50">
           From Main Balance
         </p>
-        <p class="text-[15px] font-bold leading-[20px] text-black">
+        <p class="text-[15px] font-bold leading-5 text-black">
           {{ formatPesoTrim(account.balance) }}
         </p>
       </div>
@@ -109,7 +113,7 @@ const chipCls
 
     <p
       v-if="account.pockets.length === 0"
-      class="mx-[33px] mt-[20px] text-[11px] text-[#4a5b73]"
+      class="mx-8.25 mt-5 text-[11px] text-[#4a5b73]"
     >
       You have no pockets yet.
       <NuxtLink
@@ -119,15 +123,15 @@ const chipCls
     </p>
 
     <template v-else>
-      <fieldset class="mt-[14px]">
-        <legend class="pl-[33px] text-[9px] font-semibold text-black/50">
+      <fieldset class="mt-3.5">
+        <legend class="pl-8.25 text-[10px] font-semibold text-black/50">
           To pocket
         </legend>
-        <div class="mt-[9px] grid grid-cols-2 gap-x-[14px] gap-y-[9px] px-[31px]">
+        <div class="mt-2.25 grid grid-cols-2 gap-x-3.5 gap-y-2.25 px-7.75">
           <label
             v-for="p in account.pockets"
             :key="p.id"
-            class="block h-[47px] cursor-pointer rounded-[12px] border border-transparent bg-[#c9d6e5]/45 pl-[15px] pt-[9px] has-checked:border-[#7f97b8] has-checked:bg-white has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-[#153a6e]/40"
+            class="block h-11.75 cursor-pointer rounded-[12px] border border-transparent bg-[#c9d6e5]/45 pl-3.75 pt-2.25 has-checked:border-[#7f97b8] has-checked:bg-white has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-brand-700/40"
           >
             <input
               v-model="selectedId"
@@ -139,7 +143,7 @@ const chipCls
               @change="formError = ''"
             >
             <span class="block truncate pr-2 text-[10px] font-semibold text-black">{{ p.name }}</span>
-            <span class="block text-[8px] text-black">
+            <span class="block text-[10px] text-black">
               {{ p.saved >= p.target ? 'Goal reached' : `${formatPesoTrim(p.saved)}/${formatPesoTrim(p.target)}` }}
             </span>
           </label>
@@ -148,22 +152,22 @@ const chipCls
 
       <label
         for="allocate-amount"
-        class="mt-[15px] block pl-[38px] text-[9px] font-medium text-black/50"
+        class="mt-3.75 block pl-9.5 text-[10px] font-medium text-black/50"
       >
         Amount<span class="sr-only"> in pesos</span>
       </label>
-      <div class="ml-[38px] mr-[34px] mt-[9px]">
+      <div class="ml-9.5 mr-8.5 mt-2.25">
         <UiAmountInput
           id="allocate-amount"
           v-model="amountText"
-          size-class="h-[43px] text-[30px] leading-[36px]"
+          size-class="h-10.75 text-[30px] leading-9"
           :aria-invalid="!!(error || formError)"
           aria-describedby="allocate-error"
         />
       </div>
 
       <div
-        class="mt-[10px] flex justify-center gap-[9.5px]"
+        class="mt-2.5 flex justify-center gap-[9.5px]"
         role="group"
         aria-label="Quick amounts"
       >
@@ -190,36 +194,38 @@ const chipCls
       <p
         id="allocate-error"
         role="alert"
-        class="px-[33px] text-[9px] font-medium text-[#b3261e]"
-        :class="error || formError ? 'mt-[8px]' : ''"
+        class="px-8.25 text-[10px] font-medium text-[#b3261e]"
+        :class="error || formError ? 'mt-2' : ''"
       >
         {{ error || formError }}
       </p>
 
       <div
         v-if="pocket"
-        class="ml-[31px] mt-[23px] h-[51px] w-[325px] rounded-[15px] bg-[#c9d6e5]/45 pt-[10px]"
+        class="ml-7.75 mt-5.75 h-12.75 w-81.25 rounded-[15px] bg-[#c9d6e5]/45 pt-2.5"
       >
-        <div class="flex items-baseline justify-between pl-[13px] pr-[20px]">
-          <span class="text-[8px] font-medium text-black/50">{{ pocket.name }} Transfer</span>
-          <span class="text-[7px] font-semibold text-black">{{ formatPesoTrim(newSaved) }} - {{ newPercent }}%</span>
+        <div class="flex items-baseline justify-between pl-3.25 pr-5">
+          <span class="text-[10px] font-medium text-black/50">{{ pocket.name }} Transfer</span>
+          <span class="text-[10px] font-semibold text-black">{{ formatPesoTrim(newSaved) }} - {{ newPercent }}%</span>
         </div>
-        <div class="mx-[11px] mt-[7px]">
+        <div class="mx-2.75 mt-1.75">
           <UiProgressBar
             :value="newPercent"
             :label="`${pocket.name} progress after this move`"
-            size-class="h-[10px] rounded-full"
+            size-class="h-2.5 rounded-full"
             track-class="bg-white/70"
             fill-class="rounded-full bg-[linear-gradient(90deg,#0b1f3b,#2f5d8c)]"
           />
         </div>
       </div>
 
-      <div class="mt-[17px] px-[58px]">
+      <div class="mt-4.25 px-14.5">
         <button
           type="submit"
+          :disabled="busy"
+          :aria-busy="busy"
           :aria-disabled="!ready"
-          class="flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] px-2 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99]"
+          class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] px-2 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99]"
         >
           {{ buttonLabel }}
         </button>

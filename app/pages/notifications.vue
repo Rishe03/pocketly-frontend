@@ -36,7 +36,7 @@ const iconStyle = {
 
 <template>
   <div class="flex flex-1 flex-col pb-10">
-    <div class="pt-[12px]">
+    <div class="pt-3">
       <FeaturesScreenHeader
         title="Notifications"
         back-to="/"
@@ -45,7 +45,7 @@ const iconStyle = {
         <button
           type="button"
           :disabled="account.unreadCount === 0"
-          class="mr-[19px] -translate-y-[3px] text-[10px] font-semibold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] disabled:cursor-default disabled:opacity-40"
+          class="mr-4.75 -translate-y-0.75 text-[10px] font-semibold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-default disabled:opacity-40"
           @click="account.markAllNotificationsRead()"
         >
           Mark all read
@@ -54,7 +54,7 @@ const iconStyle = {
     </div>
 
     <div
-      class="ml-[35px] mt-[21px] flex gap-[12px]"
+      class="ml-8.75 mt-5.25 flex gap-3"
       role="group"
       aria-label="Filter notifications"
     >
@@ -63,7 +63,7 @@ const iconStyle = {
         :key="f.id"
         type="button"
         :aria-pressed="filter === f.id"
-        class="h-[30px] w-[100px] rounded-full text-[10px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+        class="h-7.5 w-25 rounded-full text-[10px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
         :class="
           filter === f.id
             ? 'bg-[linear-gradient(90deg,#0b153b,#153a6e)] text-white'
@@ -78,12 +78,12 @@ const iconStyle = {
     <section
       v-for="(section, i) in sections"
       :key="section.label"
-      :class="i === 0 ? 'mt-[39px]' : 'mt-[15px]'"
+      :class="i === 0 ? 'mt-9.75' : 'mt-3.75'"
     >
-      <h2 class="mx-[22px] pl-[21px] text-[12px] font-bold text-[#123a63]">
+      <h2 class="mx-5.5 pl-5.25 text-[12px] font-bold text-[#123a63]">
         {{ section.label }}
       </h2>
-      <ul class="mx-[22px] mt-[18px] rounded-[25px] bg-white pl-[22px] pr-[15px]">
+      <ul class="mx-5.5 mt-4.5 rounded-[25px] bg-white pl-5.5 pr-3.75">
         <li
           v-for="n in section.items"
           :key="n.id"
@@ -91,28 +91,28 @@ const iconStyle = {
         >
           <button
             type="button"
-            class="flex w-full items-start gap-[13px] py-[12px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+            class="flex w-full items-start gap-3.25 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             @click="account.markNotificationRead(n.id)"
           >
             <span
-              class="grid size-[36px] shrink-0 place-items-center"
+              class="grid size-9 shrink-0 place-items-center"
               :class="iconStyle[n.icon].cls"
             >
               <UIcon
                 :name="iconStyle[n.icon].icon"
-                class="size-[17px]"
+                class="size-4.25"
                 aria-hidden="true"
               />
             </span>
-            <span class="min-w-0 flex-1 text-[9px] text-black/80">
+            <span class="min-w-0 flex-1 text-[10px] text-black/80">
               <span class="block font-bold">{{ n.title }}</span>
               <span class="block">{{ n.body }}</span>
             </span>
-            <span class="flex shrink-0 items-center gap-[4px] text-[9px] font-medium text-black/80">
+            <span class="flex shrink-0 items-center gap-1 text-[10px] font-medium text-black/80">
               {{ formatNotificationTime(n.at) }}
               <span
-                class="size-[8px] rounded-full"
-                :class="n.read ? '' : 'bg-[#153a6e]'"
+                class="size-2 rounded-full"
+                :class="n.read ? '' : 'bg-brand-700'"
                 aria-hidden="true"
               />
               <span
@@ -127,7 +127,7 @@ const iconStyle = {
 
     <p
       v-if="sections.length === 0"
-      class="mx-[22px] mt-[39px] rounded-[25px] bg-white px-6 py-10 text-center text-[11px] text-[#4a5b73]"
+      class="mx-5.5 mt-9.75 rounded-[25px] bg-white px-6 py-10 text-center text-[11px] text-[#4a5b73]"
     >
       No notifications yet.
     </p>

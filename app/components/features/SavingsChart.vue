@@ -60,7 +60,7 @@ const summary = computed(() => {
       :aria-label="summary"
     >
       <g
-        font-size="9.6"
+        font-size="10"
         fill="#0a0a0a"
       >
         <line
@@ -139,7 +139,7 @@ const summary = computed(() => {
     </svg>
     <figcaption
       v-if="isEmpty"
-      class="absolute inset-x-[60px] top-[40%] text-center text-[9px] text-[#4a5b73] lg:text-xs"
+      class="absolute inset-x-15 top-[40%] text-center text-[10px] text-[#4a5b73] lg:text-xs"
     >
       No pocket savings yet. Create a pocket and add money to see your progress here.
     </figcaption>

@@ -1,0 +1,310 @@
+import type { AppNotification, Bank, CashierSlip, Pocket, PocketActivity, SessionUser, Transaction } from '~/types/models'
+import { shortName } from '~/utils/names'
+import { CAP_MAX } from '~/utils/limits'
+import { toRole } from '~/utils/roles'
+
+// Turns the backend's JSON (snake_case, money as numbers or decimal strings, ISO dates in UTC)
+// into the app's own shapes. Kept free of any network code so it can be unit-tested on its own.
+// The backend does not publish its response bodies, so every reader is forgiving: a missing
+// field gets a safe default instead of breaking the screen.
+
+export type Row = Record<string, unknown>
+
+export const str = (v: unknown) => (v === null || v === undefined ? '' : String(v))
+export const num = (v: unknown) => {
+  const n = typeof v === 'number' ? v : Number.parseFloat(str(v))
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0
+}
+const opt = (v: unknown) => (v === null || v === undefined || v === '' ? undefined : String(v))
+const isRow = (v: unknown): v is Row => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+// The backend has no "no cap" value, so turning the cap off saves the largest cap the app allows
+export const NO_CAP = CAP_MAX
+
+// Successful responses come wrapped: { statusCode, message, data }. Older routes may answer bare.
+export function unwrap(body: unknown): unknown {
+  if (isRow(body) && 'data' in body && ('statusCode' in body || 'message' in body || 'success' in body)) return body.data
+  return body
+}
+
+// Lists come as an array, or paginated as { items | data | rows | results: [...], meta }
+export function listOf(v: unknown): Row[] {
+  const inner = unwrap(v)
+  if (Array.isArray(inner)) return inner.filter(isRow)
+  if (isRow(inner)) {
+    for (const key of ['items', 'data', 'rows', 'results', 'records']) {
+      const list = inner[key]
+      if (Array.isArray(list)) return list.filter(isRow)
+    }
+  }
+  return []
+}
+
+export const rowOf = (v: unknown): Row => {
+  const inner = unwrap(v)
+  return isRow(inner) ? inner : {}
+}
+
+// "9171234567" <-> "+639171234567"
+export const toE164 = (mobile: string) => `+63${mobile.replace(/\D/g, '').slice(-10)}`
+export const fromE164 = (phone: unknown) => str(phone).replace(/\D/g, '').slice(-10)
+
+// ISO time from the server (UTC) -> 'YYYY-MM-DDTHH:mm' in the phone's own time zone
+export function toLocalMinute(iso: unknown): string {
+  const d = new Date(str(iso))
+  if (Number.isNaN(d.getTime())) return ''
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+export const toDate = (v: unknown) => (v ? str(v).slice(0, 10) : null)
+
+// Error bodies are RFC 7807 problem documents: { title, detail, message: string | string[] }
+export function errorText(body: unknown): string {
+  if (!isRow(body)) return ''
+  const m = body.message
+  if (Array.isArray(m) && m.length) return str(m[0])
+  return str(body.detail) || (typeof m === 'string' ? m : '') || str(body.error) || str(body.title)
+}
+
+// Server codes that are not meant for people
+const FRIENDLY: [RegExp, string][] = [
+  [/DAILY_CAP_EXCEEDED/i, 'This is over your daily spending cap. It resets at 12:00 AM.'],
+  [/INSUFFICIENT/i, 'You do not have enough money for this.'],
+  [/self.?transfer|own account/i, 'You cannot send money to your own account.'],
+  [/recipient.*not found|account not found/i, 'We could not find a Pocketly account with that number.'],
+  [/locked until|pocket.*locked/i, 'This pocket is locked until its unlock date.']
+]
+export function friendly(text: string, fallback: string): string {
+  if (!text) return fallback
+  for (const [pattern, message] of FRIENDLY) if (pattern.test(text)) return message
+  // Validation messages name fields ("amount must be a positive number"): show them as a sentence
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export function mapUser(row: Row): SessionUser {
+  return {
+    name: str(row.full_name ?? row.fullName ?? row.name),
+    mobile: fromE164(row.phone_number ?? row.phoneNumber),
+    role: toRole(row.role)
+  }
+}
+
+export function mapBank(row: Row): Bank {
+  return {
+    id: str(row.id),
+    code: str(row.code),
+    name: str(row.name),
+    fee: num(row.fee),
+    online: row.is_active === undefined ? true : Boolean(row.is_active)
+  }
+}
+
+export function mapNotification(row: Row): AppNotification {
+  const type = str(row.type).toLowerCase()
+  const isPocket = /pocket|goal/.test(type)
+  const humanized = type.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
+  const TITLES: Record<string, string> = {
+    cap_warning: 'Almost at your daily cap',
+    cap_reached: 'Daily cap reached',
+    goal_hit: 'Goal reached',
+    pocket_goal_hit: 'Goal reached',
+    transfer_received: 'You received money',
+    transfer_in: 'You received money',
+    cash_in: 'Cash-in received'
+  }
+  return {
+    id: str(row.id),
+    group: isPocket ? 'pockets' : 'money',
+    icon: /cap|block|reject|fail/.test(type) ? 'blocked' : isPocket ? 'goal' : 'received',
+    title: str(row.title) || TITLES[type] || humanized || 'Pocketly',
+    body: str(row.message ?? row.body),
+    at: toLocalMinute(row.created_at),
+    read: Boolean(row.is_read)
+  }
+}
+
+// Ledger types that move money between Main Balance and a pocket
+const isPocketMove = (type: string) => type.includes('pocket')
+const isPocketOut = (type: string) => /withdraw|_out$|release/.test(type)
+
+export interface MapContext {
+  pocketName: (id: string) => string | undefined
+  bankName: (id: string) => string | undefined
+}
+
+// One row of GET /transactions/history
+export function mapHistoryRow(row: Row, ctx: MapContext): Transaction {
+  const type = str(row.type).toLowerCase()
+  const pocketId = opt(row.pocket_id)
+  const pocketName = pocketId ? ctx.pocketName(pocketId) : undefined
+  const base = {
+    id: str(row.id),
+    amount: num(row.amount),
+    status: mapStatus(row.status, 'completed'),
+    at: toLocalMinute(row.created_at),
+    reference: opt(row.reference_no ?? row.reference_code ?? row.reference),
+    balanceAfter: row.balance_after === undefined || row.balance_after === null ? undefined : num(row.balance_after),
+    note: opt(row.note)
+  }
+  const peerName = opt(row.counterparty_name ?? row.recipient_name ?? row.sender_name)
+  const peerAccount = opt(row.counterparty_account_number ?? row.recipient_account_no ?? row.counterparty_account_no)
+
+  if (isPocketMove(type)) {
+    const out = isPocketOut(type)
+    return { ...base, category: 'pockets', icon: 'pocket', title: out ? 'Pocket withdrawal' : 'Pocket deposit', detail: pocketName, sign: '', sourceId: pocketId }
+  }
+  switch (type) {
+    case 'cash_in':
+      return { ...base, category: 'cash-in', icon: 'in', title: 'Cash-in', detail: 'Partner Cashier', sign: '+' }
+    case 'cash_out':
+      return {
+        ...base, category: 'cash-out', icon: 'out', title: 'Cash-out',
+        detail: pocketName ? `${pocketName} Pocket` : 'Partner Cashier', sign: '-',
+        sourceId: pocketId ?? 'main', fromMain: !pocketId
+      }
+    case 'transfer_in':
+      return {
+        ...base, category: 'transfers', icon: 'transfer', sign: '+',
+        title: peerName ? `From ${shortName(peerName)}` : 'Transfer received', peerName, peerAccount
+      }
+    case 'transfer_out':
+      return {
+        ...base, category: 'transfers', icon: 'transfer', sign: '-', fromMain: true,
+        title: peerName ? `To ${shortName(peerName)}` : peerAccount ? `To account ${peerAccount}` : 'Transfer sent',
+        peerName, peerAccount: peerAccount ?? ''
+      }
+    case 'external_transfer_out':
+    case 'external_transfer': {
+      const bankId = opt(row.partner_bank_id)
+      return {
+        ...base, category: 'cash-out', icon: 'bank', title: 'Bank transfer', sign: '-', fromMain: true,
+        detail: (bankId && ctx.bankName(bankId)) || 'Partner bank',
+        sourceId: 'main', bankId: bankId ?? 'bank', fee: num(row.fee), peerName, peerAccount
+      }
+    }
+    default: {
+      const out = /out|debit|fee/.test(type)
+      return {
+        ...base, category: out ? 'cash-out' : 'cash-in', icon: out ? 'out' : 'in', sign: out ? '-' : '+',
+        title: type ? type.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()) : 'Transaction'
+      }
+    }
+  }
+}
+
+// One cash-in / cash-out slip from GET /cash-requests (what the customer shows a cashier)
+export function mapCashRequest(row: Row, ctx: MapContext): Transaction {
+  const isIn = str(row.type).toLowerCase() === 'cash_in'
+  const pocketId = opt(row.pocket_id)
+  const pocketName = pocketId ? ctx.pocketName(pocketId) : undefined
+  const base = {
+    id: str(row.id),
+    slip: true,
+    amount: num(row.amount),
+    status: mapStatus(row.status, 'pending'),
+    at: toLocalMinute(row.created_at),
+    expiresAt: row.expires_at ? toLocalMinute(row.expires_at) : undefined,
+    reference: str(row.reference_code)
+  }
+  return isIn
+    ? { ...base, category: 'cash-in', icon: 'in', title: 'Cash-in', detail: 'Partner Cashier', sign: '+' }
+    : {
+        ...base, category: 'cash-out', icon: 'out', title: 'Cash-out',
+        detail: pocketName ? `${pocketName} Pocket` : 'Partner Cashier', sign: '-',
+        sourceId: pocketId ?? 'main', fromMain: !pocketId
+      }
+}
+
+// A slip as the cashier sees it. The backend does not document which customer fields come with
+// a slip, so the usual spellings are tried: flat (full_name, account_number) or nested
+// (account.account_number, account.user.full_name, user.full_name).
+export function mapCashierSlip(row: Row): CashierSlip {
+  const account = isRow(row.account) ? row.account : {}
+  const user = isRow(row.user) ? row.user : isRow(account.user) ? account.user : isRow(row.customer) ? row.customer : {}
+  const pocket = isRow(row.pocket) ? row.pocket : {}
+  return {
+    id: str(row.id),
+    reference: str(row.reference_code ?? row.referenceCode ?? row.reference),
+    type: str(row.type).toLowerCase() === 'cash_out' ? 'cash-out' : 'cash-in',
+    amount: num(row.amount),
+    status: mapStatus(row.status, 'pending'),
+    createdAt: toLocalMinute(row.created_at ?? row.createdAt),
+    expiresAt: opt(row.expires_at ?? row.expiresAt) ? toLocalMinute(row.expires_at ?? row.expiresAt) : undefined,
+    customerName: opt(row.full_name ?? row.customer_name ?? user.full_name ?? user.fullName ?? user.name),
+    accountNumber: opt(row.account_number ?? account.account_number ?? account.accountNumber),
+    pocketName: opt(row.pocket_name ?? pocket.name),
+    note: opt(row.note ?? row.cashier_note ?? row.remarks)
+  }
+}
+
+export function mapStatus(v: unknown, fallback: Transaction['status']): Transaction['status'] {
+  switch (str(v).toLowerCase()) {
+    case 'pending':
+    case 'processing':
+      return 'pending'
+    case 'completed':
+    case 'approved':
+    case 'processed':
+    case 'success':
+      return 'completed'
+    case 'rejected':
+    case 'failed':
+      return 'failed'
+    case 'cancelled':
+    case 'canceled':
+      return 'cancelled'
+    case 'expired':
+      return 'expired'
+    case 'reversed':
+      return 'reversed'
+    default:
+      return fallback
+  }
+}
+
+// A Goal Pocket, with its moves taken from the ledger (newest first)
+export function mapPocket(row: Row, moves: Transaction[]): Pocket {
+  const id = str(row.id)
+  const activity: PocketActivity[] = moves
+    .filter(t => t.sourceId === id && t.status === 'completed')
+    .map(t => ({
+      id: t.id,
+      type: t.category === 'pockets' && t.title === 'Pocket deposit' ? 'allocation' : 'withdrawal',
+      amount: t.amount,
+      date: t.at.slice(0, 10),
+      ...(t.category === 'pockets' && t.title === 'Pocket deposit' ? {} : { to: t.category === 'cash-out' ? 'cashier' as const : 'balance' as const })
+    }))
+  return {
+    id,
+    name: str(row.name),
+    target: num(row.target_amount),
+    saved: num(row.balance ?? row.current_amount ?? row.saved_amount),
+    lockUntil: toDate(row.locked_until),
+    activity
+  }
+}
+
+// GET /accounts/me
+export function mapAccount(row: Row) {
+  const cap = row.daily_cap === null || row.daily_cap === undefined ? null : num(row.daily_cap)
+  return {
+    accountNumber: str(row.account_number),
+    balance: num(row.balance),
+    dailyCap: cap === null || cap >= NO_CAP ? null : cap,
+    spentToday: num(row.spent_today),
+    requireMpin: row.req_pin_to_withdraw === undefined ? true : Boolean(row.req_pin_to_withdraw)
+  }
+}
+
+// The access token's own expiry (JWT "exp", seconds), read without checking the signature:
+// only used to refresh it a little before it runs out
+export function tokenExpiry(token: string): number | null {
+  try {
+    const part = token.split('.')[1]
+    if (!part) return null
+    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=')))
+    return typeof json.exp === 'number' ? json.exp * 1000 : null
+  } catch {
+    return null
+  }
+}

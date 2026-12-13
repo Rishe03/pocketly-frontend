@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+import { homeFor } from '~/utils/roles'
 
 definePageMeta({ layout: 'auth' })
 
@@ -14,7 +15,9 @@ const loading = ref(false)
 
 const notice = route.query.reason === 'idle'
   ? 'You were logged out because of inactivity. Please log in again.'
-  : ''
+  : route.query.reason === 'expired'
+    ? 'Your session ended. Please log in again.'
+    : ''
 
 const onMobileInput = (event: Event) => {
   mobile.value = formatMobile((event.target as HTMLInputElement).value)
@@ -47,7 +50,8 @@ const onLogin = async () => {
     mpin.value = '' // always clear the MPIN after a failed try
     return
   }
-  await navigateTo('/')
+  // Each role has its own home: customers -> Home, cashiers -> the counter, admins -> the admin page
+  await navigateTo(homeFor(auth.role))
 }
 
 // ---- Keyboard highlights ----
@@ -127,11 +131,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col pb-8 lg:min-h-0 lg:w-[400px] lg:pb-0">
+  <div class="flex min-h-screen flex-col pb-8 lg:min-h-0 lg:w-100 lg:pb-0">
     <FeaturesAuthHeader />
 
     <form
-      class="pl-10 pr-[30px] pt-[27px] lg:p-0"
+      class="pl-10 pr-7.5 pt-6.75 lg:p-0"
       novalidate
       @submit.prevent="onLogin"
     >
@@ -149,10 +153,10 @@ onBeforeUnmount(() => {
 
       <label
         for="mobile"
-        class="pl-2 text-[9px] font-medium text-black/60 lg:text-xs"
+        class="pl-2 text-[10px] font-medium text-black/60 lg:text-xs"
       >Mobile Number</label>
-      <div class="mt-3.5 flex gap-[18px] lg:mt-2">
-        <span class="flex h-[46px] w-[59px] shrink-0 items-center justify-center rounded-[10px] border-[0.6px] border-gray-500/30 bg-brand-50 text-xs font-medium text-brand-900">
+      <div class="mt-3.5 flex gap-4.5 lg:mt-2">
+        <span class="flex h-11.5 w-14.75 shrink-0 items-center justify-center rounded-[10px] border-[0.6px] border-gray-500/30 bg-brand-50 text-xs font-medium text-brand-900">
           +63
         </span>
         <input
@@ -163,19 +167,19 @@ onBeforeUnmount(() => {
           autocomplete="tel-national"
           placeholder="917 123 4567"
           maxlength="12"
-          class="h-[46px] min-w-0 flex-1 rounded-[10px] border-[0.6px] border-gray-500/30 bg-white px-[25px] text-[13px] font-medium text-brand-900 outline-none placeholder:text-brand-900/40 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
+          class="h-11.5 min-w-0 flex-1 rounded-[10px] border-[0.6px] border-gray-500/30 bg-white px-6.25 text-[13px] font-medium text-brand-900 outline-none placeholder:text-brand-900/40 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
           @input="onMobileInput"
         >
       </div>
 
-      <p class="mt-[17px] text-center text-[11px] font-medium text-brand-900 lg:mt-6 lg:text-sm">
+      <p class="mt-4.25 text-center text-[11px] font-medium text-brand-900 lg:mt-6 lg:text-sm">
         Enter your 4-digit MPIN
       </p>
       <div class="mt-3">
         <FeaturesPinDots :filled="mpin.length" />
       </div>
 
-      <div class="mt-[30px] lg:mt-5">
+      <div class="mt-7.5 lg:mt-5">
         <FeaturesPinKeypad
           :disabled="loading"
           :pressed="pressedKeys"
@@ -195,14 +199,14 @@ onBeforeUnmount(() => {
       <button
         type="submit"
         :disabled="loading"
-        class="mx-auto mt-8 block h-[46px] w-[277px] max-w-full cursor-pointer rounded-[10px] bg-[linear-gradient(90deg,#0b153b,#153a6e_66.3%)] text-xs font-bold text-white outline-none transition duration-75 hover:brightness-125 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 lg:mt-5 lg:h-11 lg:w-full"
+        class="mx-auto mt-8 block h-11.5 w-69.25 max-w-full cursor-pointer rounded-[10px] bg-[linear-gradient(90deg,#0b153b,#153a6e_66.3%)] text-xs font-bold text-white outline-none transition duration-75 hover:brightness-125 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 lg:mt-5 lg:h-11 lg:w-full"
         :class="pressedKeys.includes('Enter') ? 'scale-[0.98] brightness-125' : ''"
       >
         {{ loading ? 'Logging in…' : 'Log in' }}
       </button>
     </form>
 
-    <div class="mt-[30px] flex flex-col items-center gap-4 text-[11px] text-brand-900 lg:mt-5 lg:gap-2 lg:text-xs">
+    <div class="mt-7.5 flex flex-col items-center gap-4 text-[11px] text-brand-900 lg:mt-5 lg:gap-2 lg:text-xs">
       <NuxtLink
         to="/forgot-mpin"
         class="font-medium underline"
@@ -216,7 +220,7 @@ onBeforeUnmount(() => {
       </p>
     </div>
 
-    <p class="mt-12 px-10 text-center text-[8px] leading-snug text-brand-900/80 lg:mt-6 lg:px-0 lg:text-[10px]">
+    <p class="mt-12 px-10 text-center text-[10px] leading-snug text-brand-900/80 lg:mt-6 lg:px-0">
       By continuing, you agree to our
       <NuxtLink
         to="/terms"

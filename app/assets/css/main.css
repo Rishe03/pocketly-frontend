@@ -35,3 +35,66 @@
   background: linear-gradient(90deg, #0b1f3b 0%, #153a6e 74.5%, #2f5d8c 100%);
   box-shadow: 0 4px 5px rgba(0, 0, 0, 0.25);
 }
+
+/* A page sliding in must not make the screen scroll sideways for a moment */
+body {
+  overflow-x: clip;
+}
+
+/* ---- Page transitions ----
+   plugins/page-motion.ts sets <html data-motion="forward | back | fade"> before each page change.
+   The old page leaves quickly, then the new one comes in, so the two never overlap. */
+.page-enter-active {
+  transition: opacity 200ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page-leave-active {
+  transition: opacity 120ms ease-in, transform 120ms ease-in;
+}
+/* A page on its way out cannot be tapped (a quick double tap would otherwise land on it) */
+.page-leave-active,
+.layout-leave-active {
+  pointer-events: none;
+}
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+}
+
+/* Deeper into a flow: the new page comes in from the right */
+[data-motion="forward"] .page-enter-from { transform: translateX(24px); }
+[data-motion="forward"] .page-leave-to   { transform: translateX(-12px); }
+
+/* Back: the new page comes in from the left */
+[data-motion="back"] .page-enter-from { transform: translateX(-24px); }
+[data-motion="back"] .page-leave-to   { transform: translateX(12px); }
+
+/* Between tabs: a cross-fade with a slight rise */
+[data-motion="fade"] .page-enter-from { transform: translateY(6px); }
+
+/* Between layouts (Home -> a pocket or a full-screen flow such as Cash-in, Log in -> Home).
+   The old layout only fades out. The new one slides in the same direction as pages, except a
+   layout with a fixed bottom nav or side rail (data-fixed-chrome): a transform would move them
+   while it runs, so that one only fades in. */
+.layout-enter-active { transition: opacity 200ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+.layout-leave-active { transition: opacity 120ms ease-in; }
+.layout-enter-from,
+.layout-leave-to { opacity: 0; }
+[data-motion="forward"] .layout-enter-from:not([data-fixed-chrome]) { transform: translateX(24px); }
+[data-motion="back"] .layout-enter-from:not([data-fixed-chrome]) { transform: translateX(-24px); }
+
+/* "Reduce motion" on the phone or computer: no sliding, only a short fade */
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active,
+  .layout-enter-active,
+  .layout-leave-active {
+    transition: opacity 100ms linear;
+  }
+  .page-enter-from,
+  .page-leave-to,
+  [data-motion] .page-enter-from,
+  [data-motion] .page-leave-to,
+  [data-motion] .layout-enter-from:not([data-fixed-chrome]) {
+    transform: none;
+  }
+}

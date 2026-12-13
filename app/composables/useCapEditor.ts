@@ -14,28 +14,43 @@ export const useCapEditor = () => {
   const capMessage = ref('')
   const capIsError = ref(false)
   const unsaved = computed(() => capOn.value && capAmount.value !== account.dailyCap)
+  const capBusy = ref(false) // a change is on its way to the server
 
-  function toggleCap(on: boolean) {
+  // Sends one cap change; shows the server's answer if it says no
+  async function send(cap: number | null) {
+    capBusy.value = true
+    const result = await account.changeDailyCap(cap)
+    capBusy.value = false
+    if (!result.ok) {
+      capIsError.value = true
+      capMessage.value = result.message
+    }
+    return result.ok
+  }
+
+  async function toggleCap(on: boolean) {
+    if (capBusy.value) return
     capMessage.value = ''
     capIsError.value = false
     if (on) {
-      account.changeDailyCap(lastCap.value)
-      capText.value = formatAmountText(String(lastCap.value))
+      if (await send(lastCap.value)) capText.value = formatAmountText(String(lastCap.value))
     } else {
       if (account.dailyCap !== null) lastCap.value = account.dailyCap
-      account.changeDailyCap(null)
+      await send(null)
     }
   }
 
-  function saveCap() {
+  async function saveCap() {
+    if (capBusy.value) return false
     if (capAmount.value < CAP_MIN || capAmount.value > CAP_MAX) {
       capIsError.value = true
       capMessage.value = `Type any amount from ${formatPesoTrim(CAP_MIN)} to ${formatPesoTrim(CAP_MAX)}.`
       return false
     }
-    account.changeDailyCap(capAmount.value)
-    lastCap.value = capAmount.value
+    capMessage.value = ''
     capIsError.value = false
+    if (!(await send(capAmount.value))) return false
+    lastCap.value = capAmount.value
     capMessage.value = 'Your cap is saved.'
     return true
   }
@@ -49,5 +64,5 @@ export const useCapEditor = () => {
     capIsError.value = false
   }
 
-  return { capOn, capText, capAmount, capMessage, capIsError, unsaved, toggleCap, saveCap, stepCap }
+  return { capOn, capText, capAmount, capMessage, capIsError, capBusy, unsaved, toggleCap, saveCap, stepCap }
 }

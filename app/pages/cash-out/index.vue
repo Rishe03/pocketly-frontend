@@ -28,11 +28,28 @@ const sources = computed(() => [
     return {
       id: p.id,
       name: p.name,
-      sub: locked ? 'Locked' : `${formatPesoTrim(p.saved)} · ${percent}%`,
-      disabled: locked || p.saved < CASH_OUT_MIN
+      // Bank transfers can only come from Main Balance
+      sub: isBank.value ? 'Main Balance only' : locked ? 'Locked' : `${formatPesoTrim(p.saved)} · ${percent}%`,
+      disabled: isBank.value || locked || p.saved < CASH_OUT_MIN
     }
   })
 ])
+
+// Bank transfers: who receives the money at the bank
+const submitted = ref(false)
+const accountNoError = computed(() => {
+  const d = draft.value.accountNo.replace(/\s/g, '')
+  if (!d) return 'Enter their bank account number.'
+  if (!/^\d{6,20}$/.test(d)) return 'Use 6 to 20 digits, numbers only.'
+  return ''
+})
+const accountNameError = computed(() => {
+  const n = draft.value.accountName.trim()
+  if (!n) return 'Enter the name on the bank account.'
+  if (n.length < 2 || n.length > 80) return 'Use 2 to 80 characters.'
+  return ''
+})
+const recipientOk = computed(() => !isBank.value || (!accountNoError.value && !accountNameError.value))
 
 const option = computed(() =>
   bank.value
@@ -56,9 +73,15 @@ if (!sources.value.some(s => s.id === draft.value.sourceId && !s.disabled)) {
 }
 
 async function onContinue() {
-  if (!draft.value.sourceId) return
+  submitted.value = true
+  if (!draft.value.sourceId || !recipientOk.value) return
+  draft.value.accountNo = draft.value.accountNo.replace(/\s/g, '')
+  draft.value.accountName = draft.value.accountName.trim().replace(/\s+/g, ' ')
   await navigateTo('/cash-out/amount')
 }
+
+const fieldCls
+  = 'mt-2 h-11.5 w-full rounded-[10px] border-[0.6px] border-[#808080]/30 bg-[#f3f6f9] px-3.75 text-[13px] font-medium text-brand-900 outline-none placeholder:text-brand-900/40 focus-visible:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700/30 aria-invalid:border-[#b3261e]'
 </script>
 
 <template>
@@ -66,32 +89,32 @@ async function onContinue() {
     class="flex flex-1 flex-col"
     @submit.prevent="onContinue"
   >
-    <div class="pt-[12px]">
+    <div class="pt-3">
       <FeaturesScreenHeader
         :title="title"
         :back-to="isBank ? '/bank-transfer' : '/'"
         :back-label="isBank ? 'Back to Partner Banks' : 'Back to Home'"
       >
-        <span class="mr-[8px] text-[10px] font-medium text-[#123a63]">Step 1 of 3</span>
+        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 1 of 3</span>
       </FeaturesScreenHeader>
     </div>
 
-    <h1 class="mt-[14px] pl-[42px] text-[23px] font-bold text-[#0a0a0a]">
+    <h1 class="mt-3.5 pl-10.5 text-[23px] font-bold text-[#0a0a0a]">
       Take money out
     </h1>
-    <p class="mt-[5px] pl-[44px] pr-[35px] text-[13px] text-[#123a63]">
+    <p class="mt-1.25 pl-11 pr-8.75 text-[13px] text-[#123a63]">
       Choose where it comes from and how you want it.
     </p>
 
-    <fieldset class="mt-[16px]">
-      <legend class="pl-[41px] text-[10px] font-semibold text-[#123a63]">
+    <fieldset class="mt-4">
+      <legend class="pl-10.25 text-[10px] font-semibold text-[#123a63]">
         Take money from
       </legend>
-      <div class="mt-[15px] grid grid-cols-2 gap-x-[17px] gap-y-[14.5px] pl-[33px] pr-[35px]">
+      <div class="mt-3.75 grid grid-cols-2 gap-x-4.25 gap-y-[14.5px] pl-8.25 pr-8.75">
         <label
           v-for="s in sources"
           :key="s.id"
-          class="block h-[58px] cursor-pointer rounded-[15px] border-[1.5px] border-transparent bg-white pl-[12px] pt-[9px] has-checked:border-[#123a63] has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-[#153a6e]/40"
+          class="block h-14.5 cursor-pointer rounded-[15px] border-[1.5px] border-transparent bg-white pl-3 pt-2.25 has-checked:border-[#123a63] has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-brand-700/40"
         >
           <input
             v-model="draft.sourceId"
@@ -110,20 +133,72 @@ async function onContinue() {
     <p
       v-if="!draft.sourceId"
       role="alert"
-      class="mx-[33px] mt-[12px] text-[10px] font-medium text-[#b3261e]"
+      class="mx-8.25 mt-3 text-[10px] font-medium text-[#b3261e]"
     >
       You need at least {{ formatPesoTrim(CASH_OUT_MIN) }} in Main Balance or an unlocked pocket to continue.
     </p>
 
-    <p class="mt-[24px] pl-[37px] text-[10px] font-semibold text-[#123a63]">
+    <section
+      v-if="isBank"
+      aria-label="Recipient"
+      class="mx-8.25 mt-5 rounded-[25px] bg-white px-4.5 py-4"
+    >
+      <label
+        for="bank-account-no"
+        class="block text-[10px] font-light text-[#123a63]"
+      >Their account number at {{ bank?.name }}</label>
+      <input
+        id="bank-account-no"
+        v-model="draft.accountNo"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="24"
+        placeholder="Account number"
+        :class="fieldCls"
+        :aria-invalid="submitted && !!accountNoError"
+        aria-describedby="bank-account-no-error"
+      >
+      <p
+        id="bank-account-no-error"
+        role="alert"
+        class="mt-1 min-h-3.5 text-[10px] font-medium text-[#b3261e]"
+      >
+        {{ submitted ? accountNoError : '' }}
+      </p>
+      <label
+        for="bank-account-name"
+        class="mt-1 block text-[10px] font-light text-[#123a63]"
+      >Name on the account</label>
+      <input
+        id="bank-account-name"
+        v-model="draft.accountName"
+        type="text"
+        autocomplete="off"
+        maxlength="80"
+        placeholder="Full name"
+        :class="fieldCls"
+        :aria-invalid="submitted && !!accountNameError"
+        aria-describedby="bank-account-name-error"
+      >
+      <p
+        id="bank-account-name-error"
+        role="alert"
+        class="mt-1 min-h-3.5 text-[10px] font-medium text-[#b3261e]"
+      >
+        {{ submitted ? accountNameError : '' }}
+      </p>
+    </section>
+
+    <p class="mt-6 pl-9.25 text-[10px] font-semibold text-[#123a63]">
       Receive it via
     </p>
     <div
-      class="mx-[33px] mt-[20px] flex min-h-[82px] items-center gap-[26px] rounded-[25px] border-[1.5px] border-[#123a63] bg-[#e4edf8] py-[10px] pl-[14px] pr-[13px]"
+      class="mx-8.25 mt-5 flex min-h-20.5 items-center gap-6.5 rounded-[25px] border-[1.5px] border-[#123a63] bg-[#e4edf8] py-2.5 pl-3.5 pr-3.25"
     >
       <UIcon
         :name="option.icon"
-        class="size-[22px] shrink-0 text-[#123a63]"
+        class="size-5.5 shrink-0 text-[#123a63]"
         aria-hidden="true"
       />
       <div class="min-w-0 flex-1">
@@ -134,16 +209,16 @@ async function onContinue() {
           {{ option.text }}
         </p>
       </div>
-      <span class="shrink-0 rounded-full bg-[#dde7f2] px-[10px] py-[4px] text-[9px] font-bold text-[#0b1f3b]">
+      <span class="shrink-0 rounded-full bg-[#dde7f2] px-2.5 py-1 text-[10px] font-bold text-[#0b1f3b]">
         {{ option.chip }}
       </span>
     </div>
 
-    <div class="mt-auto px-[58px] pb-[17px] pt-8 lg:mt-8">
+    <div class="mt-auto px-14.5 pb-4.25 pt-8 lg:mt-8">
       <button
         type="submit"
-        :aria-disabled="!draft.sourceId"
-        class="flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99]"
+        :aria-disabled="!draft.sourceId || !recipientOk"
+        class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99]"
       >
         Continue
       </button>

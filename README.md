@@ -1,203 +1,251 @@
 # Pocketly
 
-A simulated digital banking mobile app built around saving. A customer logs in with a mobile number and a 4-digit MPIN, sees a main balance, splits money into goal-based savings **pockets**, and (in later phases) sets a daily spending cap, sends money to other users or partner banks, and cashes in or out through a simulated teller process.
+A simulated digital banking app built around saving. Customers log in with a mobile number and a 4-digit MPIN. They keep everyday money in a **Main Balance** and split savings into **Goal Pockets**. They can set an optional **daily spending cap**, send money to other Pocketly accounts or partner banks, and cash in or out at a partner **cashier**, who confirms each request on the cashier's own screen.
 
-> Frontend project for **ITE 18 – Application Development and Emerging Technologies**, Caraga State University (College of Computing and Information Sciences). This repository holds the **midterm** build. Pocketly is a simulation: no real money or real personal data is involved.
+> Frontend for **ITE 18 – Application Development and Emerging Technologies**, Caraga State University, College of Computing and Information Sciences.
+> Pocketly is a simulation: no real money or real personal data is involved.
 
-## Table of contents
+## Contents
 
-- [Features and status](#features-and-status)
+- [Features](#features)
 - [Screenshots](#screenshots)
+- [Roles](#roles)
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
-- [Demo account](#demo-account)
+- [Scripts](#scripts)
 - [Project structure](#project-structure)
 - [Routes](#routes)
-- [State management](#state-management)
-- [Mock API](#mock-api)
-- [Design](#design)
-- [Accessibility](#accessibility)
+- [How it talks to the backend](#how-it-talks-to-the-backend)
+- [Security](#security)
+- [Design and accessibility](#design-and-accessibility)
 - [Testing](#testing)
-- [Roadmap for the Final](#roadmap-for-the-final)
+- [Known limitations](#known-limitations)
 - [Team](#team)
 - [Credits and licenses](#credits-and-licenses)
 
-## Features and status
+## Features
 
-Implemented (midterm):
+**Customers**
+- Sign up in four steps: details, create MPIN, confirm MPIN, optional daily cap. The account number appears on the success screen.
+- Log in with an on-screen MPIN keypad. The physical keyboard works too.
+- Home: Main Balance with hide/show, quick actions (Cash-in, Cash-out, Transfer, Bank Transfer), a 30-day overview and recent activity.
+- **Goal Pockets:** create, edit, lock until a date, add funds, move money back to the Main Balance, or withdraw a pocket as cash.
+- **Goal timeline:** each pocket shows your weekly saving pace, the date you will reach the goal at that pace, and whether you are on track. An **Adjust my timeline** planner shows how saving more each week changes the finish date, or how much a week a chosen date needs. If you are behind or overspending, Home shows a nudge that links to the pocket.
+- **Cash-in / Cash-out** through a partner cashier. You get a slip with a reference code that expires after 24 hours. You can check its status or cancel it.
+- **Transfer** to another Pocketly account number, with an optional note.
+- **Bank Transfer** to a partner bank, showing its fee.
+- **Daily spending cap** (₱100–₱50,000, or none). The app warns at 80% and blocks at 100%.
+- Insights chart (week / month), transaction history, notifications, profile, change MPIN, "Ask for MPIN" on/off, linked banks, help, Terms and Security Policy.
 
-- [x] Welcome screen that continues to the login
-- [x] Login with an on-screen MPIN keypad, input validation and error handling
-- [x] Route guard that protects signed-in pages
-- [x] Home: balance card with hide/show, quick actions, 30-day overview, recent activity, bottom navigation
-- [x] Goal Pockets list and Create pocket form (validation, duplicate-name error, live preview)
+**Cashiers and admins**
+- **Counter:**
+  - Look up a slip by its code and see the customer, account number, amount and expiry.
+  - Approve or reject the slip with an optional note, after a confirmation step.
+  - Slips that were already processed, cancelled or expired cannot be processed again.
+- **Pending slips:** every slip waiting for a cashier, with filters.
+- **Admin home:** links to the cashier tools, and lists the admin tools still to be built.
 
-Designed in Figma, not built yet (planned for the Final):
-
-- [ ] Pocket detail, Allocate funds and Withdraw sheets
-- [ ] Cash-in and Cash-out with an expiring code and an admin confirmation step
-- [ ] Transfer to a user and Bank Transfer, with daily cap warning and block
-- [ ] Create account, Verify, Create MPIN, Forgot MPIN, Terms
-- [ ] Insights, Settings and Profile
-- [ ] Session persistence, unit/UI tests and online deployment
+**Everywhere**
+- Logs you out after 1 minute without activity.
+- Pages animate as they change: slide forward or back, and cross-fade between tabs. "Reduce motion" is respected.
+- Mobile-first layout, with a desktop layout from 1024 px (side navigation rail).
 
 ## Screenshots
 
-| Login | Home | Goal Pockets | Create pocket |
+| Log in | Home | Goal Pockets | Goal timeline |
 |---|---|---|---|
-| ![Login](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Goal Pockets](docs/screenshots/pockets.png) | ![Create pocket](docs/screenshots/create-pocket.png) |
+| ![Log in](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Goal Pockets](docs/screenshots/pockets.png) | ![Goal timeline](docs/screenshots/goal-timeline.png) |
+
+| Insights and daily cap | Cash-in slip | Cashier: pending slips | Cashier: counter |
+|---|---|---|---|
+| ![Insights](docs/screenshots/insights.png) | ![Cash-in slip](docs/screenshots/cash-in-slip.png) | ![Pending slips](docs/screenshots/cashier-queue.png) | ![Counter](docs/screenshots/cashier-counter.png) |
+
+Desktop:
+
+![Desktop Home](docs/screenshots/desktop-home.png)
+
+## Roles
+
+The backend returns the user's role at login. The app sends each role to its own home, and keeps it out of the other roles' pages (`app/middleware/auth.global.ts`, `app/utils/roles.ts`).
+
+| Role | Lands on | Can open |
+|---|---|---|
+| Customer | `/` | customer pages only |
+| Cashier | `/cashier` | Counter and Pending slips |
+| Admin | `/admin` | admin page and the cashier tools |
+
+The server checks the role again on every staff request, so the routing only decides what each person sees.
 
 ## Tech stack
 
-| Area | Technology |
+| Area | Choice |
 |---|---|
-| Framework | [Nuxt](https://nuxt.com) with [Vue 3](https://vuejs.org) (Composition API, `<script setup>`, TypeScript) |
-| Routing | File-based routing from Nuxt (Vue Router) and route middleware |
-| State management | [Pinia](https://pinia.vuejs.org) through `@pinia/nuxt` |
-| Mock API | Nuxt server routes (Nitro) in `server/api` |
-| Styling | Plain CSS with design tokens (CSS variables); scoped styles per component |
-| Fonts | Poppins and Inter through `@fontsource` packages |
-| Icons | Lucide-style SVG paths in one `AppIcon` component |
-| Design | [Figma](https://www.figma.com/design/vQLVzKzR2cMHd8KeEBCYN5/ITE-18) |
+| Framework | [Nuxt 4](https://nuxt.com) (Vue 3, TypeScript), client-rendered (`ssr: false`) |
+| State | [Pinia](https://pinia.vuejs.org) setup stores |
+| UI | [Nuxt UI 4](https://ui.nuxt.com) + [Tailwind CSS 4](https://tailwindcss.com) |
+| Icons | [Lucide](https://lucide.dev) through `@iconify-json/lucide`, bundled with the app (no icon requests at runtime) |
+| Fonts | Poppins (text) and Inter (amounts), through Nuxt UI's font module |
+| Backend | Pocketly API (NestJS, hosted on Railway), built by the backend team |
+| Quality | Vitest, vue-tsc, ESLint (`@nuxt/eslint` + `eslint-plugin-better-tailwindcss`) |
 
 ## Getting started
 
-Prerequisites: [Node.js](https://nodejs.org) 20 or newer, npm, and Git.
+Requirements: Node.js 20 or newer, and npm (or pnpm).
 
 ```bash
 git clone https://github.com/Rishe03/pocketly-frontend.git
 cd pocketly-frontend
 npm install
+```
+
+The app connects to the production backend by default. To use another backend, copy `.env.example` to `.env` and set:
+
+```bash
+NUXT_PUBLIC_API_BASE=https://pocketly-backend-production.up.railway.app/api
+```
+
+Run it:
+
+```bash
 npm run dev
 ```
 
-Open <http://localhost:3000>. The Welcome screen appears first and continues to the login.
+Open http://localhost:3000. The backend allows this address for its login cookie. A different port would also need to be allowed by the backend (CORS).
 
-| Script | What it does |
+To log in you need an account on the backend:
+- **Customers** can sign up in the app (**Create Account**).
+- **Cashier and admin** accounts are created by the backend team.
+
+## Scripts
+
+| Command | What it does |
 |---|---|
-| `npm run dev` | Starts the development server with hot reload |
-| `npm run build` | Builds the app for production |
-| `npm run preview` | Serves the production build locally |
-| `npm run generate` | Generates a static version of the site |
-
-## Demo account
-
-The mock API has one simulated user. Use these to sign in:
-
-| Mobile number | MPIN |
-|---|---|
-| `9171234567` | `1234` |
-
-These are fake credentials for the simulation only. The mock API keeps its data in memory, so **restarting the dev server resets everything** (balance, pockets and transactions) to the starting values.
+| `npm run dev` | Development server on http://localhost:3000 |
+| `npm run build` | Production build (`.output/`) |
+| `npm run preview` | Serve the production build |
+| `npm test` | Unit tests (Vitest) |
+| `npm run typecheck` | Type check (vue-tsc) |
+| `npm run lint` | ESLint |
 
 ## Project structure
 
-```text
-pocketly-frontend/
-├── app/
-│   ├── app.vue                 # root: scales the 393 x 852 screen to fit the window
-│   ├── assets/css/main.css     # design tokens (colors, fonts) and global styles
-│   ├── components/             # reusable UI pieces
-│   │   ├── AppIcon.vue         # shared SVG icons
-│   │   ├── Keypad.vue          # on-screen numeric keypad
-│   │   ├── MpinDots.vue        # MPIN progress dots
-│   │   ├── GreetingHeader.vue  # avatar, greeting, notifications bell
-│   │   ├── BalanceCard.vue     # main balance with hide/show
-│   │   ├── QuickActions.vue    # cash-in, cash-out, transfer, bank transfer
-│   │   ├── OverviewCard.vue    # 30-day overview
-│   │   ├── ActivityCard.vue    # recent activity and empty state
-│   │   ├── SavedCard.vue       # total saved across pockets
-│   │   ├── PocketCard.vue      # one pocket with progress
-│   │   ├── CreatePocketCard.vue
-│   │   └── BottomNav.vue       # four-tab bottom navigation
-│   ├── middleware/auth.ts      # route guard
-│   ├── pages/                  # file-based routes
-│   │   ├── index.vue           # welcome screen
-│   │   ├── login.vue
-│   │   ├── home.vue
-│   │   └── pockets/
-│   │       ├── index.vue       # Goal Pockets list
-│   │       └── new.vue         # Create pocket form
-│   ├── stores/                 # Pinia stores
-│   │   ├── auth.ts
-│   │   ├── wallet.ts
-│   │   └── pockets.ts
-│   └── utils/format.ts         # peso and account number formatting
-├── server/
-│   ├── api/                    # mock API endpoints
-│   └── utils/db.ts             # shared in-memory mock data
-├── public/                     # logo and welcome screen images
-├── docs/                       # architecture, API notes, screenshots
-└── nuxt.config.ts
 ```
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the layers work together.
+app/
+├── app.vue                  # <UApp><NuxtLayout><NuxtPage/></NuxtLayout></UApp>
+├── error.vue                # friendly page when Pocketly cannot be reached
+├── assets/css/main.css      # design tokens (colors, fonts) and page transitions: the only CSS file
+├── components/
+│   ├── features/            # BalanceCard, PocketCard, GoalTimeline, GoalNudge, PinKeypad, PinDots, MpinPrompt, ...
+│   ├── layout/              # BottomNav (mobile), SideRail (desktop)
+│   └── ui/                  # AmountInput, BottomSheet, SummaryCard, ToggleSwitch, ProgressBar, ...
+├── composables/             # useValidation, useMpinCheck, useCapCheck, useGoalDates, useIdleLogout, ...
+├── layouts/                 # default (tabs), focus (full-screen flows), auth (log in / sign up), staff (cashier/admin)
+├── middleware/auth.global.ts  # logged in? which role may open this page? loads the customer's data
+├── pages/                   # file-based routes (see below)
+├── plugins/page-motion.ts   # picks the direction of each page transition
+├── services/
+│   ├── api.ts               # PocketlyApi: the one contract between the app and the backend
+│   ├── httpApi.ts           # its implementation: requests, session tokens, MPIN lockout
+│   ├── mappers.ts           # backend JSON -> the app's own types
+│   └── index.ts             # useApi()
+├── stores/                  # auth, account, registration, cashier (Pinia)
+├── types/models.ts          # Pocket, Transaction, CashierSlip, SessionUser, ...
+└── utils/                   # money/date formatting, limits, goalPlan, roles, pageMotion, ...
+public/                      # favicon (Pocketly logo)
+tests/                       # Vitest unit tests (+ a fake fetch server)
+docs/screenshots/            # images used in this README
+```
 
 ## Routes
 
 | Route | Page | Access |
 |---|---|---|
-| `/` | Welcome screen, then continues to `/login` (or `/home` if already signed in) | Public |
-| `/login` | Login form | Public |
-| `/home` | Dashboard | Protected |
-| `/pockets` | Goal Pockets list | Protected |
-| `/pockets/new` | Create a pocket | Protected |
+| `/welcome` | Splash, then Log in | public |
+| `/login` | Mobile number + MPIN | public |
+| `/register`, `/register/mpin`, `/register/confirm-mpin`, `/register/spending-cap`, `/register/success` | Sign-up steps | public |
+| `/forgot-mpin` | How to reset the MPIN in person | public |
+| `/terms`, `/security` | Terms & Conditions, Security Policy | public |
+| `/` | Home | customer |
+| `/pockets`, `/pockets/new`, `/pockets/:id` | Goal Pockets, create, detail with goal timeline | customer |
+| `/cash-in`, `/cash-in/:ref` | Cash-in request and slip | customer |
+| `/cash-out`, `/cash-out/amount`, `/cash-out/confirm`, `/cash-out/:ref` | Cash-out request and slip | customer |
+| `/transfer`, `/transfer/amount`, `/transfer/confirm`, `/transfer/:ref` | Transfer and receipt | customer |
+| `/bank-transfer` | Bank Transfer | customer |
+| `/stats` | Insights and daily cap | customer |
+| `/history`, `/notifications` | Transactions, notifications | customer |
+| `/settings`, `/settings/personal`, `/settings/linked-accounts`, `/settings/change-mpin` | Profile and settings | customer |
+| `/support` | Help center | customer |
+| `/cashier`, `/cashier/queue` | Counter, Pending slips | cashier, admin |
+| `/admin` | Admin home | admin |
 
-Protected routes use `middleware/auth.ts`, which redirects signed-out visitors to `/login`.
+Logged-out visitors who open a private page go to `/welcome` (for `/`) or `/login`.
 
-## State management
+## How it talks to the backend
 
-Pinia stores keep data that several pages share:
+Every store talks to the server only through `PocketlyApi` (`app/services/api.ts`). `httpApi.ts` implements it against the backend's OpenAPI spec (`<API>/docs`), and `mappers.ts` turns the JSON into the app's types.
 
-| Store | Holds | Used by |
-|---|---|---|
-| `auth` | The signed-in user and `isLoggedIn`; `login()` and `logout()` | Login page, route guard, greeting header |
-| `wallet` | Account number, balance, daily cap, transactions, and the hide-balance switch | Home, Pockets |
-| `pockets` | The pocket list, total saved, progress percent; `createPocket()` | Pockets list, Create pocket |
+| Feature | Backend |
+|---|---|
+| Log in / sign up / session | `POST /auth/login`, `POST /auth/register`, `POST /auth/refresh`, `GET /users/me` |
+| Account data | `GET /accounts/me`, `/pockets`, `/transactions/history`, `/cash-requests`, `/notifications`, `/partner-banks` |
+| Pockets | `POST /pockets`, `PATCH /pockets/:id`, `POST /pockets/:id/deposit`, `/withdraw` |
+| Cash-in / Cash-out slips | `POST /cash-requests`, `DELETE /cash-requests/:id` |
+| Transfer / Bank Transfer | `POST /transactions/transfer`, `POST /external-transfers` |
+| Settings | `PATCH /users/me`, `/accounts/me/daily-cap`, `/accounts/me/security-settings` |
+| Cashier | `GET /cash-requests?reference_code=` / `?status=pending`, `POST /cashier/cash-requests/process` |
 
-Local component state (`ref`) is used for form fields, the MPIN being typed, and validation messages. The session lives in memory only, so refreshing the page signs the user out (persistence is planned for the Final).
+[BACKEND-INTEGRATION.md](BACKEND-INTEGRATION.md) has the full route map, the decisions made, and the open questions for the backend team.
 
-## Mock API
+## Security
 
-Nuxt server routes in `server/api` act as the backend. The frontend calls them with `$fetch` from inside the Pinia stores.
+- **MPIN:**
+  - It is sent to the server only inside the request that needs it. It is never stored (not in Pinia, cookies or browser storage) and never logged.
+  - Login errors use one generic message: "Incorrect mobile number or MPIN."
+  - Three wrong tries in a row lock MPIN entry for 30 seconds. The count survives a page reload in the same tab. The server has its own lockout too.
+- **Session:**
+  - The short-lived access token (15 minutes) is kept in memory only.
+  - After a reload, the app asks for a new one through the backend's HTTP-only refresh cookie, which page scripts cannot read.
+  - The app logs out after 60 seconds without activity.
+- **What the browser keeps:**
+  - Cookies: the last mobile number used, and goal dates per pocket.
+  - `sessionStorage`: a "this tab has a session" flag and the wrong-try counters.
+  - Nothing secret, and nothing in `localStorage`.
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/login` | Sign in with mobile number and MPIN |
-| GET | `/api/account` | Balance, daily cap and account number |
-| GET | `/api/transactions` | Recent transactions, newest first |
-| GET | `/api/pockets` | List of pockets |
-| POST | `/api/pockets` | Create a pocket (with an optional opening deposit) |
+## Design and accessibility
 
-Request and response examples are in [docs/API.md](docs/API.md).
-
-## Design
-
-- Designed in Figma at the iPhone 16 size (393 × 852 px): [open the file](https://www.figma.com/design/vQLVzKzR2cMHd8KeEBCYN5/ITE-18).
-- The app is laid out on a fixed 393 × 852 canvas that scales down proportionally to fit any window, so each screen matches the design and never needs scrolling.
-- Colors: deep navy `#0B153B`, brand navy `#153A6E`, mid blue `#2F5D8C`, mist background `#F2F5F8`, white cards.
-- Typography: Poppins for text, Inter for money amounts.
-
-## Accessibility
-
-- Native buttons and links with visible keyboard focus rings
-- Visible labels on form fields; accessible names on icon-only buttons
-- Validation errors announced to screen readers (`aria-live` / `role="alert"`) and invalid fields marked with `aria-invalid`
-- Text contrast checked against WCAG 2.1 AA for the main text and placeholder colors
-- The MPIN is shown only as dots, and the login error does not reveal which field was wrong
+- The design comes from the team's Figma file: navy/white palette, Poppins, a 393 × 852 mobile frame and a desktop layout from 1024 px.
+- Every form field has a label. Errors are shown in text (`role="alert"`, `aria-invalid`), never by color alone.
+- Visible focus rings, native buttons and links, and keyboard support on the MPIN keypad.
+- Page transitions turn into a short fade when the device's "Reduce motion" setting is on.
 
 ## Testing
 
-Testing so far is manual: screen-by-screen checks against the Figma frames, form validation, sign-in and route protection, and the iPhone 16 size in browser DevTools. Automated unit and UI tests (Vitest) are planned for the Final.
+```bash
+npm test            # 90 unit tests
+npm run typecheck
+npm run lint
+```
 
-## Roadmap for the Final
+| File | Covers |
+|---|---|
+| `tests/httpApi.test.ts` | login and lockouts, token refresh, wrong MPIN vs expired session, request bodies, slips, sign-up, cashier calls (against a fake `fetch`) |
+| `tests/mappers.test.ts` | backend JSON → app types |
+| `tests/goalPlan.test.ts` | weekly pace, projected date, weekly amount needed, overspending |
+| `tests/roles.test.ts` | which role may open which page; slip codes |
+| `tests/pageMotion.test.ts` | transition direction |
+| `tests/logic.test.ts` | amount formatting, MPIN strength, 30-day overview, savings chart |
 
-1. Finish Goal Pockets: detail, allocate and withdraw.
-2. Cash-in and cash-out with expiring codes and admin confirm/reject.
-3. Transfer to a user and to a partner bank, with the daily cap warning and block.
-4. Account creation flow, Insights, Settings and the optional spending cap.
-5. Session persistence, full validation, Vitest tests and an accessibility pass.
-6. Deploy online and finish the documentation.
+The full flows were also tested in a browser against a local stand-in of the backend:
+- **Customer:** lockout, reload, transfer, cash-in/out, bank transfer, pockets, change MPIN, notifications and sign-up.
+- **Cashier:** approve and reject, and the role redirects for all three roles.
+
+## Known limitations
+
+- **Goal dates** are saved in a cookie on the device until the backend adds a `target_date` field to pockets.
+- **Log out** ends the session in the app. The backend has no logout route yet to clear the refresh cookie.
+- **Forgot MPIN and close account** are handled in person or through support: the backend has no customer routes for them.
+- **Admin tools** (freeze accounts, partner banks, audit log) are supported by the backend, but their screens are not built yet.
+- **Deploying** the frontend on another domain needs the backend's refresh cookie set to `SameSite=None; Secure`, and CORS for that domain.
 
 ## Team
 
@@ -206,13 +254,17 @@ Testing so far is manual: screen-by-screen checks against the Figma frames, form
 
 ITE 18 – CSDELM2, instructor: Glaicel Araneta.
 
+- Design (Figma): https://www.figma.com/design/vQLVzKzR2cMHd8KeEBCYN5/ITE-18
+- Backend API docs: https://pocketly-backend-production.up.railway.app/api/docs
+
 ## Credits and licenses
 
 | Resource | License |
 |---|---|
-| [Nuxt](https://nuxt.com), [Vue](https://vuejs.org), [Pinia](https://pinia.vuejs.org) | MIT |
-| [Poppins](https://fontsource.org/fonts/poppins) and [Inter](https://fontsource.org/fonts/inter) fonts (`@fontsource`) | SIL Open Font License 1.1 |
-| Icon shapes based on [Lucide](https://lucide.dev) (derived from [Feather](https://feathericons.com)) | ISC and MIT |
+| [Nuxt](https://nuxt.com), [Vue](https://vuejs.org), [Pinia](https://pinia.vuejs.org), [Nuxt UI](https://ui.nuxt.com) | MIT |
+| [Tailwind CSS](https://tailwindcss.com) | MIT |
+| [Poppins](https://fonts.google.com/specimen/Poppins) and [Inter](https://fonts.google.com/specimen/Inter) fonts | SIL Open Font License 1.1 |
+| [Lucide](https://lucide.dev) icons | ISC |
 | Pocketly logo and interface designs | Original work of the team |
 
 This project is released under the [MIT License](LICENSE).

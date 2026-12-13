@@ -13,7 +13,7 @@ const clipId = useId()
 <template>
   <svg
     viewBox="0 0 26 30"
-    :class="large ? 'h-[57px] w-[48px]' : 'h-[30px] w-[26px]'"
+    :class="large ? 'h-14.25 w-12' : 'h-7.5 w-6.5'"
     aria-hidden="true"
   >
     <defs>

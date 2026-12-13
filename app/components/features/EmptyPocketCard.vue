@@ -8,9 +8,9 @@ withDefaults(defineProps<{ title?: string, description?: string }>(), {
 <template>
   <NuxtLink
     to="/pockets/new"
-    class="mx-[22px] flex items-center gap-4 rounded-[15px] border border-dotted border-brand-900/30 px-[19px] py-[23px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+    class="mx-5.5 flex items-center gap-4 rounded-[15px] border border-dotted border-brand-900/30 px-4.75 py-5.75 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
   >
-    <span class="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-brand-700 to-brand-500 text-white">
+    <span class="flex size-13 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-brand-700 to-brand-500 text-white">
       <UIcon
         name="i-lucide-plus"
         class="size-6"

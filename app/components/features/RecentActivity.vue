@@ -6,8 +6,8 @@ const recent = computed(() => account.transactions.slice(0, 4))
 </script>
 
 <template>
-  <section class="mx-[22px] mt-6 lg:mx-0">
-    <div class="flex items-center justify-between px-[18px] text-[9px] font-medium text-brand-900 lg:px-1 lg:text-sm">
+  <section class="mx-5.5 mt-6 lg:mx-0">
+    <div class="flex items-center justify-between px-4.5 text-[10px] font-medium text-brand-900 lg:px-1 lg:text-sm">
       <h2>Recent Activity</h2>
       <NuxtLink
         to="/history"
@@ -17,7 +17,7 @@ const recent = computed(() => account.transactions.slice(0, 4))
 
     <ul
       v-if="recent.length > 0"
-      class="mt-3 rounded-[25px] bg-white px-[18px] py-1 lg:px-6"
+      class="mt-3 rounded-[25px] bg-white px-4.5 py-1 lg:px-6"
     >
       <li
         v-for="tx in recent"
@@ -38,15 +38,15 @@ const recent = computed(() => account.transactions.slice(0, 4))
           class="size-4 text-brand-900 lg:size-5"
         />
       </span>
-      <p class="text-[8px] font-medium text-brand-900 lg:text-sm">
+      <p class="text-[10px] font-medium text-brand-900 lg:text-sm">
         No activity yet
       </p>
-      <p class="text-[8px] font-light text-brand-900 lg:text-xs">
+      <p class="text-[10px] font-light text-brand-900 lg:text-xs">
         Cash in to fund your account. Your transactions will show up here.
       </p>
       <NuxtLink
         to="/cash-in"
-        class="mt-2 rounded-[10px] bg-gradient-to-r from-brand-900 to-brand-700 px-4 py-1.5 text-[9px] font-bold text-white transition hover:brightness-125 lg:px-6 lg:py-2.5 lg:text-sm"
+        class="mt-2 rounded-[10px] bg-gradient-to-r from-brand-900 to-brand-700 px-4 py-1.5 text-[10px] font-bold text-white transition hover:brightness-125 lg:px-6 lg:py-2.5 lg:text-sm"
       >
         Cash in now
       </NuxtLink>

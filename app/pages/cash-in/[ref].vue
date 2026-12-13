@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAccountStore } from '~/stores/account'
+import { formatAccountNumber } from '~/utils/names'
 
 definePageMeta({
   layout: 'focus',
@@ -11,6 +12,7 @@ definePageMeta({
 
 const route = useRoute()
 const account = useAccountStore()
+const busy = ref(false) // a request is on its way: block a second tap
 
 const tx = computed(() => account.getRequest(String(route.params.ref)))
 const state = computed(() => {
@@ -21,6 +23,8 @@ const state = computed(() => {
       return 'rejected'
     case 'cancelled':
       return 'cancelled'
+    case 'expired':
+      return 'expired'
     default:
       return 'pending'
   }
@@ -28,10 +32,7 @@ const state = computed(() => {
 
 const receiptOpen = ref(false)
 
-const fullMobile = computed(() => {
-  const d = tx.value?.mobile ?? ''
-  return `+63 ${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`
-})
+const accountNo = computed(() => formatAccountNumber(account.accountNumber))
 const amountText = computed(() => formatPesoExact(tx.value?.amount ?? 0))
 
 const view = {
@@ -39,7 +40,7 @@ const view = {
     circle: 'bg-[#fff4db] text-[#6b4300]',
     icon: 'i-lucide-clock',
     title: 'Waiting for the cashier',
-    note: 'Pay this amount in cash. Show the reference below.'
+    note: 'Go to a partner cashier, show this reference and pay the amount in cash. It expires in 24 hours.'
   },
   completed: {
     circle: 'bg-[linear-gradient(135deg,#153a6e,#2f5d8c)] text-white',
@@ -58,6 +59,12 @@ const view = {
     icon: 'i-lucide-x',
     title: 'Request cancelled',
     note: 'You cancelled this cash-in request. Do not pay the cashier with this code.'
+  },
+  expired: {
+    circle: 'bg-[#e3e9f4] text-[#4a5b73]',
+    icon: 'i-lucide-clock',
+    title: 'Request expired',
+    note: 'No cashier confirmed this request within 24 hours. Do not pay with this code. Make a new request instead.'
   }
 } as const
 
@@ -68,7 +75,7 @@ const rows = computed(() => {
     return [
       { label: 'New Main Balance', value: formatPesoExact(t.balanceAfter ?? account.balance) },
       { label: 'Method', value: 'Partner cashier' },
-      { label: 'Cashed in to', value: fullMobile.value },
+      { label: 'Cashed in to', value: accountNo.value },
       { label: 'Reference', value: t.reference ?? '' }
     ]
   }
@@ -76,14 +83,15 @@ const rows = computed(() => {
     return [
       { label: 'Status', value: 'Pending' },
       { label: 'Amount to pay', value: amountText.value },
-      { label: 'Cashed in to', value: fullMobile.value },
+      { label: 'Cashed in to', value: accountNo.value },
+      ...(t.expiresAt ? [{ label: 'Expires', value: formatDateTime(t.expiresAt) }] : []),
       { label: 'Reference', value: t.reference ?? '' }
     ]
   }
   return [
     state.value === 'rejected'
       ? { label: 'Status', value: 'Rejected', tone: 'danger' as const }
-      : { label: 'Status', value: 'Cancelled' },
+      : { label: 'Status', value: state.value === 'expired' ? 'Expired' : 'Cancelled' },
     { label: 'Amount', value: amountText.value },
     { label: 'Reference', value: t.reference ?? '' },
     { label: 'Money taken', value: '₱0.00' }
@@ -98,7 +106,7 @@ const receiptRows = computed(() => {
     { label: 'Amount', value: amountText.value },
     { label: 'Fee', value: '₱0.00' },
     { label: 'Method', value: 'Partner cashier' },
-    { label: 'Cashed in to', value: fullMobile.value },
+    { label: 'Cashed in to', value: accountNo.value },
     { label: 'New Main Balance', value: formatPesoExact(t.balanceAfter ?? account.balance) },
     { label: 'Requested', value: formatDateTime(t.at) },
     { label: 'Reference', value: t.reference ?? '' }
@@ -109,19 +117,25 @@ const showAmount = computed(() => state.value === 'completed' || state.value ===
 const showStep = computed(() => state.value === 'completed' || state.value === 'pending')
 
 const message = ref('')
-function resolve(outcome: 'confirm' | 'reject') {
-  const result = account.resolveCashIn(String(route.params.ref), outcome)
-  message.value = result.ok ? '' : result.message
+// The cashier confirms on their side; ask the server for the slip's latest status
+async function checkStatus() {
+  if (busy.value) return
+  busy.value = true
+  await account.refresh()
+  busy.value = false
 }
-function cancel() {
-  const result = account.cancelCashIn(String(route.params.ref))
+async function cancel() {
+  if (busy.value) return
+  busy.value = true
+  const result = await account.cancelCashIn(String(route.params.ref))
+  busy.value = false
   message.value = result.ok ? '' : result.message
 }
 
 const primaryCls
-  = 'flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] active:scale-[0.99]'
+  = 'flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99]'
 const linkCls
-  = 'mt-[20px] block w-full text-center text-[12px] font-semibold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]'
+  = 'mt-5 block w-full text-center text-[12px] font-semibold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700'
 </script>
 
 <template>
@@ -129,7 +143,7 @@ const linkCls
     v-if="tx"
     class="flex flex-1 flex-col"
   >
-    <div class="pt-[12px]">
+    <div class="pt-3">
       <FeaturesScreenHeader
         title="Cash-in"
         back-to="/"
@@ -137,18 +151,18 @@ const linkCls
       >
         <span
           v-if="showStep"
-          class="mr-[8px] text-[10px] font-medium text-[#123a63]"
+          class="mr-2 text-[10px] font-medium text-[#123a63]"
         >Step 2 of 2</span>
       </FeaturesScreenHeader>
     </div>
 
     <div
-      class="mt-[20px] grid size-[92px] place-items-center self-center rounded-full"
+      class="mt-5 grid size-23 place-items-center self-center rounded-full"
       :class="view[state].circle"
     >
       <UIcon
         :name="view[state].icon"
-        class="size-[44px]"
+        class="size-11"
         aria-hidden="true"
       />
     </div>
@@ -159,19 +173,19 @@ const linkCls
     >
       <h1
         class="font-bold text-[#0a0a0a]"
-        :class="showAmount ? 'mt-[20px] text-[20px]' : 'mt-[18px] text-[18px]'"
+        :class="showAmount ? 'mt-5 text-[20px]' : 'mt-4.5 text-[18px]'"
       >
         {{ view[state].title }}
       </h1>
       <p
         v-if="showAmount"
-        class="mt-[4px] text-[35px] font-bold leading-[52px] text-black"
+        class="mt-1 text-[35px] font-bold leading-13 text-black"
       >
         {{ amountText }}
       </p>
       <p
         class="text-[#123a63]"
-        :class="showAmount ? 'mt-[3px] px-[40px] text-[10px] font-light' : 'mt-[8px] px-[36px] text-[11px]'"
+        :class="showAmount ? 'mt-0.75 px-10 text-[10px] font-light' : 'mt-2 px-9 text-[11px]'"
       >
         {{ view[state].note }}
       </p>
@@ -180,44 +194,33 @@ const linkCls
     <UiSummaryCard
       :rows="rows"
       :large="!showAmount"
-      :class="showAmount ? 'mt-[23px]' : 'mt-[24px]'"
+      :class="showAmount ? 'mt-5.75' : 'mt-6'"
     />
 
-    <!-- Demo: there is no backend, so you act as the cashier -->
-    <section
+    <button
       v-if="state === 'pending'"
-      aria-label="Demo controls"
-      class="mx-[22px] mt-[20px] rounded-[25px] border border-dashed border-[#123a63]/30 p-[16px]"
+      type="button"
+      class="mx-auto mt-4 flex h-8 items-center gap-1.5 rounded-full bg-[#dde7f2] px-3.5 text-[11px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+      :disabled="busy"
+      :aria-busy="busy"
+      @click="checkStatus"
     >
-      <p class="text-[10px] font-semibold text-[#123a63]">
-        Demo only: act as the partner cashier
-      </p>
-      <div class="mt-[10px] grid grid-cols-2 gap-[10px]">
-        <button
-          type="button"
-          class="h-[34px] rounded-[10px] bg-[#e3f1ea] text-[11px] font-bold text-[#0f5132] focus-visible:outline-2 focus-visible:outline-[#153a6e]"
-          @click="resolve('confirm')"
-        >
-          Cashier confirms
-        </button>
-        <button
-          type="button"
-          class="h-[34px] rounded-[10px] bg-[#fdecea] text-[11px] font-bold text-[#7a1a12] focus-visible:outline-2 focus-visible:outline-[#153a6e]"
-          @click="resolve('reject')"
-        >
-          Cashier rejects
-        </button>
-      </div>
-      <p
-        v-if="message"
-        role="alert"
-        class="mt-2 text-[9px] font-medium text-[#b3261e]"
-      >
-        {{ message }}
-      </p>
-    </section>
+      <UIcon
+        name="i-lucide-clock"
+        class="size-3.5"
+        aria-hidden="true"
+      />
+      Check status
+    </button>
+    <p
+      v-if="message"
+      role="alert"
+      class="mx-7.5 mt-2 text-center text-[10px] font-medium text-[#b3261e]"
+    >
+      {{ message }}
+    </p>
 
-    <div class="mt-auto px-[59px] pb-[18px] pt-8 lg:mt-8">
+    <div class="mt-auto px-14.75 pb-4.5 pt-8 lg:mt-8">
       <template v-if="state === 'completed'">
         <NuxtLink
           to="/"
@@ -235,7 +238,8 @@ const linkCls
       <template v-else-if="state === 'pending'">
         <button
           type="button"
-          class="flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,rgba(11,21,59,0.5)_0%,rgba(21,58,110,0.5)_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+          class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,rgba(11,21,59,0.5)_0%,rgba(21,58,110,0.5)_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          :disabled="busy"
           @click="cancel"
         >
           Cancel request
@@ -252,7 +256,7 @@ const linkCls
           :class="primaryCls"
         >Make a new request</NuxtLink>
         <NuxtLink
-          :to="{ path: '/support', query: { ref: String(route.params.ref) } }"
+          :to="{ path: '/support', query: { ref: String(route.params.ref), topic: 'cash-in', back: `/cash-in/${encodeURIComponent(String(route.params.ref))}` } }"
           :class="linkCls"
         >Contact support</NuxtLink>
       </template>
@@ -262,15 +266,15 @@ const linkCls
       v-model:open="receiptOpen"
       label="Cash-in receipt"
     >
-      <div class="pb-[24px]">
-        <div class="flex items-center justify-between pl-[32px] pr-[12px] pt-[28px]">
-          <h2 class="text-[15px] font-semibold text-[#0b153b]">
+      <div class="pb-6">
+        <div class="flex items-center justify-between pl-8 pr-3 pt-7">
+          <h2 class="text-[15px] font-semibold text-brand-900">
             Cash-in receipt
           </h2>
           <button
             type="button"
             aria-label="Close"
-            class="grid size-[40px] place-items-center rounded-full text-[#0b153b] focus-visible:outline-2 focus-visible:outline-[#153a6e]"
+            class="grid size-10 place-items-center rounded-full text-brand-900 focus-visible:outline-2 focus-visible:outline-brand-700"
             @click="receiptOpen = false"
           >
             <UIcon
@@ -282,7 +286,7 @@ const linkCls
         </div>
         <UiSummaryCard
           :rows="receiptRows"
-          class="mt-[8px] bg-[#f2f5f8]"
+          class="mt-2 bg-brand-50"
         />
       </div>
     </UiBottomSheet>

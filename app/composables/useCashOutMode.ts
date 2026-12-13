@@ -1,8 +1,9 @@
-import { findBank } from '~/mocks/banks'
+import { useAccountStore } from '~/stores/account'
 
 export const useCashOutMode = () => {
   const draft = useCashOutDraft()
-  const bank = computed(() => (draft.value.bankId ? findBank(draft.value.bankId) : undefined))
+  const account = useAccountStore()
+  const bank = computed(() => (draft.value.bankId ? account.findBank(draft.value.bankId) : undefined))
   const isBank = computed(() => !!bank.value)
   const title = computed(() => (isBank.value ? 'Bank Transfer' : 'Cash-out'))
   const fee = computed(() => bank.value?.fee ?? 0)

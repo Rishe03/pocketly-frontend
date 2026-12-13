@@ -30,7 +30,7 @@ const auditStyle = {
   'warning': { icon: 'i-lucide-triangle-alert', cls: 'bg-[#fff4db] text-[#6b4300]' }
 } as const
 
-const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]'
+const tabCls = 'mx-auto h-9 w-37.75 rounded-[15px] text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700'
 </script>
 
 <template>
@@ -40,13 +40,13 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
       back-to="/"
       back-label="Back to Home"
     >
-      <span class="-translate-y-[6px] mr-[10px] flex items-center gap-[2px]">
+      <span class="-translate-y-1.5 mr-2.5 flex items-center gap-0.5">
         <img
           src="~/assets/icons/logo.svg"
           alt=""
-          class="size-[20px]"
+          class="size-5"
         >
-        <span class="text-[8px] font-semibold text-[#0b153b]">POCKETLY.</span>
+        <span class="text-[10px] font-semibold text-brand-900">POCKETLY.</span>
       </span>
     </FeaturesScreenHeader>
 
@@ -54,7 +54,7 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
     <div
       role="tablist"
       aria-label="Records"
-      class="mx-[33px] grid h-[44px] grid-cols-2 items-center rounded-[15px] bg-[#c9d6e5]/10 p-[4px]"
+      class="mx-8.25 grid h-11 grid-cols-2 items-center rounded-[15px] bg-[#c9d6e5]/10 p-1"
     >
       <button
         id="tab-transactions"
@@ -62,7 +62,7 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
         role="tab"
         aria-controls="panel-transactions"
         :aria-selected="tab === 'transactions'"
-        :class="[tabCls, tab === 'transactions' ? 'bg-white text-[#0b153b]' : 'text-[#0b153b]/60']"
+        :class="[tabCls, tab === 'transactions' ? 'bg-white text-brand-900' : 'text-brand-900/60']"
         @click="tab = 'transactions'"
       >
         Transactions
@@ -73,7 +73,7 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
         role="tab"
         aria-controls="panel-audit"
         :aria-selected="tab === 'audit'"
-        :class="[tabCls, tab === 'audit' ? 'bg-white text-[#0b153b]' : 'text-[#0b153b]/60']"
+        :class="[tabCls, tab === 'audit' ? 'bg-white text-brand-900' : 'text-brand-900/60']"
         @click="tab = 'audit'"
       >
         Audit logs
@@ -88,7 +88,7 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
       aria-labelledby="tab-transactions"
     >
       <div
-        class="mt-[16px] flex items-center gap-[7px] pl-[38px]"
+        class="mt-4 flex items-center gap-1.75 pl-9.5"
         role="group"
         aria-label="Filter transactions"
       >
@@ -97,11 +97,11 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
           :key="f.id"
           type="button"
           :aria-pressed="filter === f.id"
-          class="flex h-[30px] items-center justify-center rounded-[15px] text-[9px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+          class="flex h-7.5 items-center justify-center rounded-[15px] text-[10px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           :class="
             filter === f.id
-              ? 'w-[53px] bg-[linear-gradient(0deg,#0b153b,#1e39a1)] text-white'
-              : 'px-[10px] text-black'
+              ? 'w-13.25 bg-[linear-gradient(0deg,#0b153b,#1e39a1)] text-white'
+              : 'px-2.5 text-black'
           "
           @click="filter = f.id"
         >
@@ -111,7 +111,7 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
 
       <ul
         v-if="visible.length > 0"
-        class="mx-[30px] mt-[40px] rounded-[20px] bg-white/50 px-[14px] py-[4px]"
+        class="mx-7.5 mt-10 rounded-[20px] bg-white/50 px-3.5 py-1"
       >
         <li
           v-for="tx in visible"
@@ -123,7 +123,7 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
       </ul>
       <p
         v-else
-        class="mx-[30px] mt-[40px] rounded-[20px] bg-white/50 px-6 py-10 text-center text-[11px] text-[#4a5b73]"
+        class="mx-7.5 mt-10 rounded-[20px] bg-white/50 px-6 py-10 text-center text-[11px] text-[#4a5b73]"
       >
         No transactions here yet.
       </p>
@@ -136,27 +136,27 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
       role="tabpanel"
       aria-labelledby="tab-audit"
     >
-      <p class="mt-[13px] px-[40px] text-[9px] text-[#4a5b73]">
+      <p class="mt-3.25 px-10 text-[10px] text-[#4a5b73]">
         Every sign-in and security change on your account. If you do not recognize any entry, change
         your MPIN right away.
       </p>
 
       <ul
         v-if="account.auditLogs.length > 0"
-        class="mx-[30px] mt-[46px] rounded-[20px] bg-white/50 px-[14px] py-[4px]"
+        class="mx-7.5 mt-11.5 rounded-[20px] bg-white/50 px-3.5 py-1"
       >
         <li
           v-for="log in account.auditLogs"
           :key="log.id"
-          class="flex items-center gap-[11px] border-b border-[#d9dfe8] py-[10px] last:border-b-0"
+          class="flex items-center gap-2.75 border-b border-[#d9dfe8] py-2.5 last:border-b-0"
         >
           <span
-            class="grid size-[30px] shrink-0 place-items-center rounded-[10px]"
+            class="grid size-7.5 shrink-0 place-items-center rounded-[10px]"
             :class="auditStyle[log.kind].cls"
           >
             <UIcon
               :name="auditStyle[log.kind].icon"
-              class="size-[15px]"
+              class="size-3.75"
               aria-hidden="true"
             />
           </span>
@@ -164,25 +164,25 @@ const tabCls = 'mx-auto h-[36px] w-[151px] rounded-[15px] text-[11px] font-semib
             <p class="truncate text-[10px] font-medium text-[#4a5b73]">
               {{ log.title }}
             </p>
-            <p class="text-[9px] font-light text-[#4a5b73]">
+            <p class="text-[10px] font-light text-[#4a5b73]">
               IP address {{ log.ip }}
             </p>
           </div>
-          <p class="shrink-0 text-[9px] font-light text-black">
+          <p class="shrink-0 text-[10px] font-light text-black">
             {{ formatAuditTime(log.at) }}
           </p>
         </li>
       </ul>
       <p
         v-else
-        class="mx-[30px] mt-[46px] rounded-[20px] bg-white/50 px-6 py-10 text-center text-[11px] text-[#4a5b73]"
+        class="mx-7.5 mt-11.5 rounded-[20px] bg-white/50 px-6 py-10 text-center text-[11px] text-[#4a5b73]"
       >
         No security events yet.
       </p>
 
       <NuxtLink
         to="/forgot-mpin"
-        class="mx-auto mt-[33px] flex h-[46px] w-[277px] max-w-[calc(100%-32px)] items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e]"
+        class="mx-auto mt-8.25 flex h-11.5 w-69.25 max-w-[calc(100%-32px)] items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
       >
         Not you? Reset MPIN
       </NuxtLink>

@@ -11,11 +11,11 @@ defineProps<{
   <div
     v-if="state === 'warn'"
     role="status"
-    class="mx-[21px] mt-[44px] flex items-center gap-[12px] rounded-[20px] bg-[#fff4db] py-[12px] pl-[28px] pr-[16px] text-[#6b4300]"
+    class="mx-5.25 mt-11 flex items-center gap-3 rounded-[20px] bg-[#fff4db] py-3 pl-7 pr-4 text-[#6b4300]"
   >
     <UIcon
       name="i-lucide-triangle-alert"
-      class="size-[16px] shrink-0"
+      class="size-4 shrink-0"
       aria-hidden="true"
     />
     <div>
@@ -30,18 +30,18 @@ defineProps<{
   <div
     v-else-if="state === 'blocked'"
     role="alert"
-    class="mx-[21px] mt-[44px] rounded-[20px] bg-[#fdecea] px-[20px] py-[14px] text-[#7a1a12]"
+    class="mx-5.25 mt-11 rounded-[20px] bg-[#fdecea] px-5 py-3.5 text-[#7a1a12]"
   >
     <p class="text-[11px] font-bold">
       Daily cap reached.
     </p>
-    <p class="mt-[2px] text-[10px]">
+    <p class="mt-0.5 text-[10px]">
       This is over your {{ capText }} daily cap, so it cannot go through. You can spend
       <strong>{{ capLeftText }}</strong> more today. The cap resets at 12:00 AM.
     </p>
     <NuxtLink
       to="/settings#cap"
-      class="mt-[8px] inline-block text-[10px] font-bold underline"
+      class="mt-2 inline-block text-[10px] font-bold underline"
     >Change my cap</NuxtLink>
   </div>
 </template>

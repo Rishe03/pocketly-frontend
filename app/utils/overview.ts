@@ -1,4 +1,4 @@
-import type { Transaction } from '~/mocks/accounts'
+import type { Transaction } from '~/types/models'
 import { addDaysISO } from '~/utils/dates'
 
 export interface Overview {

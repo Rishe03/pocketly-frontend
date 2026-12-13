@@ -9,7 +9,7 @@ const { capOn, capText, capAmount, capMessage, capIsError, unsaved, toggleCap, s
 const amountWrap = ref<HTMLElement | null>(null)
 
 async function setCap() {
-  toggleCap(true)
+  await toggleCap(true)
   await nextTick()
   amountWrap.value?.querySelector('input')?.focus()
 }
@@ -27,25 +27,25 @@ const fillCls = computed(() => (state.value === 'blocked' ? 'bg-[#b3261e]' : sta
 const stepCls
   = 'grid size-[30px] place-items-center rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] disabled:cursor-not-allowed disabled:opacity-40'
 const primaryCls
-  = 'mx-auto flex h-[31px] w-[169px] items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[9px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] lg:h-10 lg:w-[220px] lg:text-xs'
+  = 'mx-auto flex h-[31px] w-[169px] items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[10px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#153a6e] lg:h-10 lg:w-[220px] lg:text-xs'
 </script>
 
 <template>
   <section
     aria-labelledby="cap-title"
-    class="rounded-[25px] bg-white pb-[22px] pl-[25px] pr-[11px] pt-[16px] lg:px-8 lg:pb-8 lg:pt-6"
+    class="rounded-[25px] bg-white pb-5.5 pl-6.25 pr-2.75 pt-4 lg:px-8 lg:pb-8 lg:pt-6"
   >
     <div class="flex items-start justify-between gap-3">
       <div>
         <h2
           id="cap-title"
-          class="text-[12px] font-semibold text-[#0b153b] lg:text-base"
+          class="text-[12px] font-semibold text-brand-900 lg:text-base"
         >
           Daily Spending Cap
         </h2>
         <p
           id="cap-desc"
-          class="mt-[4px] text-[9px] text-[#4a5b73] lg:text-xs"
+          class="mt-1 text-[10px] text-[#4a5b73] lg:text-xs"
         >
           {{ capOn ? 'Your own limit. Warns at 80%, blocks at 100%.' : 'You decide if you want a cap.' }}
         </p>
@@ -53,31 +53,31 @@ const primaryCls
       <UiToggleSwitch
         :model-value="capOn"
         label="Use a daily spending cap"
-        class="mt-[4px]"
+        class="mt-1"
         @update:model-value="toggleCap"
       />
     </div>
 
     <!-- No cap (Figma 371:2687) -->
     <template v-if="!capOn">
-      <div class="mr-[14px] mt-[22px] flex items-center gap-[16px] rounded-[10px] bg-[#e4eaf2] py-[24px] pl-[20px] pr-[18px]">
-        <span class="grid size-[30px] shrink-0 place-items-center rounded-[8px] bg-white text-[#0b153b]">
+      <div class="mr-3.5 mt-5.5 flex items-center gap-4 rounded-[10px] bg-[#e4eaf2] py-6 pl-5 pr-4.5">
+        <span class="grid size-7.5 shrink-0 place-items-center rounded-[8px] bg-white text-brand-900">
           <UIcon
             name="i-lucide-shield"
-            class="size-[15px]"
+            class="size-3.75"
             aria-hidden="true"
           />
         </span>
         <div>
-          <p class="text-[10px] font-semibold text-[#0b153b] lg:text-sm">
+          <p class="text-[10px] font-semibold text-brand-900 lg:text-sm">
             No daily cap
           </p>
-          <p class="text-[7px] text-[#4a5b73] lg:text-xs">
+          <p class="text-[10px] text-[#4a5b73] lg:text-xs">
             Spending is not limited. Turn the switch on any time and choose your own amount to keep an eye on your daily spending.
           </p>
         </div>
       </div>
-      <div class="mr-[14px] mt-[20px]">
+      <div class="mr-3.5 mt-5">
         <button
           type="button"
           :class="primaryCls"
@@ -92,12 +92,12 @@ const primaryCls
     <template v-else>
       <label
         for="insights-cap"
-        class="mt-[14px] block text-[10px] text-[#4a5b73] lg:text-sm"
+        class="mt-3.5 block text-[10px] text-[#4a5b73] lg:text-sm"
       >My maximum per day</label>
-      <div class="mr-[14px] mt-[2px] flex items-end justify-between gap-4">
+      <div class="mr-3.5 mt-0.5 flex items-end justify-between gap-4">
         <div
           ref="amountWrap"
-          class="w-[150px] lg:w-[200px]"
+          class="w-37.5 lg:w-50"
         >
           <UiAmountInput
             id="insights-cap"
@@ -108,10 +108,10 @@ const primaryCls
             @keydown.enter.prevent="saveCap"
           />
         </div>
-        <div class="flex gap-[10px] pb-[2px]">
+        <div class="flex gap-2.5 pb-0.5">
           <button
             type="button"
-            :class="[stepCls, 'bg-[#dde4ee] text-[#0b153b]']"
+            :class="[stepCls, 'bg-[#dde4ee] text-brand-900']"
             aria-label="Lower my cap by ₱50"
             :disabled="capAmount <= CAP_MIN"
             @click="stepCap(-1)"
@@ -141,12 +141,12 @@ const primaryCls
       <p
         id="insights-cap-status"
         role="status"
-        class="mr-[14px] mt-[4px] min-h-[12px] text-center text-[9px] font-medium lg:text-xs"
+        class="mr-3.5 mt-1 min-h-3 text-center text-[10px] font-medium lg:text-xs"
         :class="capIsError ? 'text-[#b3261e]' : 'text-[#0f5132]'"
       >
         {{ capMessage || (unsaved ? 'Not saved yet.' : '') }}
       </p>
-      <div class="mr-[14px] mt-[2px]">
+      <div class="mr-3.5 mt-0.5">
         <button
           type="button"
           :class="primaryCls"
@@ -157,20 +157,20 @@ const primaryCls
       </div>
       <p
         id="insights-cap-note"
-        class="mx-auto mt-[9px] max-w-[292px] pr-[14px] text-center text-[8px] text-[#4a5b73] lg:max-w-none lg:text-xs"
+        class="mx-auto mt-2.25 max-w-73 pr-3.5 text-center text-[10px] text-[#4a5b73] lg:max-w-none lg:text-xs"
       >
         Type any amount from {{ formatPesoTrim(CAP_MIN) }} to {{ formatPesoTrim(CAP_MAX) }}. You can change it or turn it off any time.
       </p>
 
       <!-- Today's use of the saved cap -->
-      <div class="mr-[14px] mt-[20px] lg:mt-6">
-        <div class="flex justify-between text-[8px] text-black/80 lg:text-xs">
+      <div class="mr-3.5 mt-5 lg:mt-6">
+        <div class="flex justify-between text-[10px] text-black/80 lg:text-xs">
           <p>Spent today <strong>{{ formatPesoTrim(spent) }}</strong></p>
           <p class="font-bold">
             {{ usedPct }}%
           </p>
         </div>
-        <div class="relative mt-[4px]">
+        <div class="relative mt-1">
           <UiProgressBar
             :value="usedPct"
             :label="`Spent ${usedPct}% of today’s ${formatPesoTrim(cap)} cap`"
@@ -179,11 +179,11 @@ const primaryCls
             :fill-class="`rounded-full ${fillCls}`"
           />
           <span
-            class="absolute inset-y-0 left-[80%] w-[2px] bg-[#0b153b]/70"
+            class="absolute inset-y-0 left-[80%] w-0.5 bg-brand-900/70"
             aria-hidden="true"
           />
         </div>
-        <div class="mt-[5px] flex justify-between gap-2 text-[8px] text-[#4a5b73] lg:text-xs">
+        <div class="mt-1.25 flex justify-between gap-2 text-[10px] text-[#4a5b73] lg:text-xs">
           <span>₱0</span>
           <span>Warns at 80% ({{ formatPesoTrim(roundPeso(cap * 0.8)) }}) · blocked at {{ formatPesoTrim(cap) }}</span>
         </div>
@@ -195,19 +195,19 @@ const primaryCls
   <div
     v-if="state !== 'none'"
     :role="state === 'blocked' ? 'alert' : 'status'"
-    class="mx-[20px] mt-[-14px] flex items-center gap-[14px] rounded-b-[15px] rounded-t-[4px] py-[14px] pl-[22px] pr-[16px] lg:mx-0 lg:mt-3 lg:rounded-[15px]"
+    class="mx-5 -mt-3.5 flex items-center gap-3.5 rounded-b-[15px] rounded-t-[4px] py-3.5 pl-5.5 pr-4 lg:mx-0 lg:mt-3 lg:rounded-[15px]"
     :class="state === 'blocked' ? 'bg-[#fdecea] text-[#7a1a12]' : 'bg-[#fff4db] text-[#6b4300]'"
   >
     <UIcon
       :name="state === 'blocked' ? 'i-lucide-octagon-alert' : 'i-lucide-triangle-alert'"
-      class="size-[18px] shrink-0"
+      class="size-4.5 shrink-0"
       aria-hidden="true"
     />
     <div>
       <p class="text-[10px] font-bold lg:text-sm">
         {{ state === 'blocked' ? 'Daily cap reached' : 'Almost at your daily cap' }}
       </p>
-      <p class="text-[8px] font-light lg:text-xs">
+      <p class="text-[10px] font-light lg:text-xs">
         <template v-if="state === 'blocked'">
           Spending from your Main Balance is blocked until 12:00 AM.
         </template>
