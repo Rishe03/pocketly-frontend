@@ -30,7 +30,7 @@ function openAllocate(pocketId?: string) {
       <NuxtLink
         to="/pockets/new"
         aria-label="Create pocket"
-        class="flex size-12.5 items-center justify-center rounded-full bg-gradient-to-b from-brand-900 to-brand-700 text-white shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        class="flex size-12.5 items-center justify-center rounded-full bg-linear-to-b from-brand-900 to-brand-700 text-white shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
       >
         <UIcon
           name="i-lucide-plus"

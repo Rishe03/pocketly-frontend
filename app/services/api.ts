@@ -57,6 +57,7 @@ export interface PocketlyApi {
   // ---- Pockets ----
   createPocket(input: CreatePocketInput): Promise<CreateResult>
   updatePocket(pocketId: string, changes: UpdatePocketInput): Promise<ActionResult>
+  deletePocket(pocketId: string): Promise<ActionResult> // only an empty (₱0.00) pocket
   allocate(pocketId: string, amount: number): Promise<ActionResult>
   withdraw(pocketId: string, amount: number): Promise<ActionResult> // back to Main Balance
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PocketActivity } from '~/types/models'
+import type { Pocket, PocketActivity } from '~/types/models'
 import { useAccountStore } from '~/stores/account'
 
 definePageMeta({
@@ -13,11 +13,45 @@ definePageMeta({
 const route = useRoute()
 const account = useAccountStore()
 
-const pocket = computed(() => account.getPocket(String(route.params.id)))
+// The last copy stays on screen while a deleted pocket's page fades out
+const lastSeen = shallowRef<Pocket>()
+const pocket = computed(() => account.getPocket(String(route.params.id)) ?? lastSeen.value)
+watchEffect(() => {
+  const p = account.getPocket(String(route.params.id))
+  if (p) lastSeen.value = p
+})
 
 const allocateOpen = ref(false)
 const withdrawOpen = ref(false)
 const editOpen = ref(false)
+
+// Only an empty pocket (exactly ₱0.00) can be deleted; the server checks this too
+const deleteOpen = ref(false)
+const deleting = ref(false)
+const deleteError = ref('')
+const canDelete = computed(() => pocket.value?.saved === 0)
+const { setGoalDate } = useGoalDates()
+
+function openDelete() {
+  deleteError.value = ''
+  deleteOpen.value = true
+}
+
+async function confirmDelete() {
+  const p = pocket.value
+  if (!p || !canDelete.value || deleting.value) return
+  deleting.value = true
+  deleteError.value = ''
+  const result = await account.deletePocket(p.id)
+  if (!result.ok) {
+    deleteError.value = result.message
+    deleting.value = false
+    return
+  }
+  setGoalDate(p.id, null)
+  deleteOpen.value = false
+  await navigateTo('/pockets', { replace: true })
+}
 
 const percent = computed(() => {
   const p = pocket.value
@@ -268,6 +302,77 @@ const actionCls
         </p>
       </li>
     </ul>
+
+    <!-- Delete: only for an empty pocket -->
+    <div
+      v-if="canDelete"
+      class="mx-5.5 mt-9 lg:mt-10"
+    >
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        class="flex h-11.5 w-full items-center justify-center gap-2 rounded-[10px] border border-[#b3261e]/60 bg-white text-[12px] font-bold text-[#b3261e] hover:bg-[#fdecea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b3261e] active:scale-[0.99] lg:mx-auto lg:max-w-69.25 lg:text-sm"
+        @click="openDelete"
+      >
+        <UIcon
+          name="i-lucide-trash-2"
+          class="size-4"
+          aria-hidden="true"
+        />
+        Delete pocket
+      </button>
+    </div>
+
+    <UiBottomSheet
+      v-model:open="deleteOpen"
+      label="Delete pocket"
+    >
+      <div class="px-7 pb-7 pt-7">
+        <div class="flex items-start gap-3.5">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-[#fdecea] text-[#b3261e]">
+            <UIcon
+              name="i-lucide-trash-2"
+              class="size-5"
+              aria-hidden="true"
+            />
+          </span>
+          <div>
+            <h2 class="text-[15px] font-semibold text-brand-900">
+              Delete “{{ pocket.name }}”?
+            </h2>
+            <p class="mt-1 text-[11px] text-[#4a5b73] lg:text-sm">
+              This pocket and its goal will be removed. This action cannot be undone.
+            </p>
+          </div>
+        </div>
+        <p
+          v-if="deleteError"
+          role="alert"
+          class="mt-4 rounded-[10px] bg-[#fdecea] px-3 py-2 text-[11px] font-medium text-[#7a1a12]"
+        >
+          {{ deleteError }}
+        </p>
+        <div class="mt-6 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            :disabled="deleting"
+            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#e3e9f4] text-[12px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:text-sm"
+            @click="deleteOpen = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            :disabled="deleting"
+            :aria-busy="deleting"
+            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#b3261e] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b3261e] active:scale-[0.99] disabled:opacity-60 lg:text-sm"
+            @click="confirmDelete"
+          >
+            {{ deleting ? 'Deleting…' : 'Delete pocket' }}
+          </button>
+        </div>
+      </div>
+    </UiBottomSheet>
 
     <UiBottomSheet
       v-model:open="allocateOpen"

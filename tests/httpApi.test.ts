@@ -206,6 +206,18 @@ describe('money requests', () => {
     expect(server.sent.slice(-2).map(s => `${s.method} ${s.path}`)).toEqual(['GET /cash-requests', 'DELETE /cash-requests/s1'])
   })
 
+  it('deletes an empty pocket and passes on the server refusal for one with money', async () => {
+    const { api, server } = backend((req) => {
+      if (req.method !== 'DELETE') return undefined
+      return req.path === '/pockets/p-empty' ? { body: wrap(null) } : { status: 400, body: problem(400, 'Pocket has non-zero balance') }
+    })
+    await api.login('9171234567', '1357')
+    expect(await api.deletePocket('p-empty')).toEqual({ ok: true })
+    expect(`${server.sent.at(-1)!.method} ${server.sent.at(-1)!.path}`).toBe('DELETE /pockets/p-empty')
+    const refused = await api.deletePocket('p-full')
+    expect(refused.ok).toBe(false)
+  })
+
   it('turning the cap off saves the highest cap', async () => {
     const { api, server } = backend(req => (req.path === '/accounts/me/daily-cap' ? { body: wrap({}) } : undefined))
     await api.login('9171234567', '1357')

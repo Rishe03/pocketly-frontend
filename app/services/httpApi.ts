@@ -391,6 +391,12 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       return reply.ok ? { ok: true } : failure(reply)
     },
 
+    // The server closes the pocket only when its balance is exactly 0.00 (400 otherwise)
+    async deletePocket(pocketId: string): Promise<ActionResult> {
+      const reply = await call('DELETE', pocketPath(pocketId))
+      return reply.ok ? { ok: true } : failure(reply)
+    },
+
     async allocate(pocketId: string, amount: number): Promise<ActionResult> {
       const reply = await call('POST', pocketPath(pocketId, '/deposit'), { body: { amount, idempotency_key: uuid() } })
       return reply.ok ? { ok: true } : failure(reply)

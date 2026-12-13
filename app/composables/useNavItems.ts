@@ -1,5 +1,7 @@
 export const useNavItems = () => {
-  const route = useRoute()
+  // The router's route changes as soon as a tab is tapped; useRoute() waits for the old page
+  // to finish fading out, which would make the nav lag behind the tap
+  const route = useRouter().currentRoute
 
   const items = [
     { label: 'Home', to: '/', icon: 'i-lucide-house' },
@@ -9,7 +11,7 @@ export const useNavItems = () => {
   ]
 
   const isActive = (to: string) =>
-    to === '/' ? route.path === '/' : route.path.startsWith(to)
+    to === '/' ? route.value.path === '/' : route.value.path.startsWith(to)
 
   return { items, isActive }
 }

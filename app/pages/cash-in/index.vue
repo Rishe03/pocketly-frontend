@@ -165,6 +165,12 @@ async function onSubmit() {
       </dl>
 
       <div class="mt-auto grid grid-cols-2 gap-5 px-5.5 pb-5.5 pt-8 lg:mt-8">
+        <NuxtLink
+          to="/"
+          class="flex h-11.5 items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,rgba(11,21,59,0.5)_0%,rgba(21,58,110,0.5)_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        >
+          Cancel
+        </NuxtLink>
         <button
           type="submit"
           :disabled="busy"
@@ -174,12 +180,6 @@ async function onSubmit() {
         >
           Send
         </button>
-        <NuxtLink
-          to="/"
-          class="flex h-11.5 items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,rgba(11,21,59,0.5)_0%,rgba(21,58,110,0.5)_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-        >
-          Cancel
-        </NuxtLink>
       </div>
     </form>
   </div>

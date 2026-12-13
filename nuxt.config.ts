@@ -79,7 +79,7 @@ export default defineNuxtConfig({
         'lucide:list-checks', 'lucide:lock-keyhole', 'lucide:log-out', 'lucide:mail', 'lucide:minus',
         'lucide:octagon-alert', 'lucide:pencil', 'lucide:phone', 'lucide:piggy-bank', 'lucide:plus',
         'lucide:refresh-cw', 'lucide:scan-line', 'lucide:search', 'lucide:shield', 'lucide:shield-alert',
-        'lucide:shield-check', 'lucide:store', 'lucide:trending-up', 'lucide:triangle-alert', 'lucide:upload', 'lucide:user',
+        'lucide:shield-check', 'lucide:store', 'lucide:trash-2', 'lucide:trending-up', 'lucide:triangle-alert', 'lucide:upload', 'lucide:user',
         'lucide:wallet', 'lucide:x'
       ]
     },

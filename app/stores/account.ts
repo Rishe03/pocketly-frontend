@@ -144,6 +144,7 @@ export const useAccountStore = defineStore('account', () => {
     hasPocketNamed,
     createPocket: (input: CreatePocketInput) => change(() => api.createPocket(input)),
     updatePocket: (pocketId: string, changes: UpdatePocketInput) => change(() => api.updatePocket(pocketId, changes)),
+    deletePocket: (pocketId: string) => change(() => api.deletePocket(pocketId)),
     allocate: (pocketId: string, amount: number) => change(() => api.allocate(pocketId, amount)),
     withdraw: (pocketId: string, amount: number) => change(() => api.withdraw(pocketId, amount)),
 
