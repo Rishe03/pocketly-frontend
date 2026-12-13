@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { areaOf, canOpen, homeFor, isStaff, toRole } from '~/utils/roles'
-import { mapCashierSlip } from '~/services/mappers'
+import { areaOf, canOpen, homeFor, isStaff, readRole, roleOfRow, toRole } from '~/utils/roles'
+import { mapCashierSlip, mapUser, tokenRole } from '~/services/mappers'
 import { cleanReference, isPastExpiry, isReference } from '~/stores/cashier'
 import type { UserRole } from '~/types/models'
 
@@ -44,6 +44,38 @@ describe('role routing', () => {
     expect(toRole('root')).toBe('customer')
     expect(isStaff('cashier')).toBe(true)
     expect(isStaff('customer')).toBe(false)
+  })
+
+  it('reads roles in the other shapes a server may send', () => {
+    expect(toRole('ROLE_ADMIN')).toBe('admin')
+    expect(toRole(' CASHIER ')).toBe('cashier')
+    expect(toRole({ name: 'cashier' })).toBe('cashier')
+    expect(toRole({ id: 3, code: 'ADMIN' })).toBe('admin')
+    expect(toRole(['customer', 'cashier'])).toBe('cashier')
+    expect(toRole([{ name: 'admin' }, 'cashier'])).toBe('admin')
+    expect(readRole('root')).toBeNull()
+    expect(readRole(42)).toBeNull()
+    expect(roleOfRow({ user_role: 'admin' })).toBe('admin')
+    expect(roleOfRow({ roles: ['ROLE_CASHIER'] })).toBe('cashier')
+    expect(roleOfRow({ full_name: 'Ana' })).toBeNull()
+  })
+
+  it('maps a staff profile wherever the role is, with the token as a last resort', () => {
+    expect(mapUser({ full_name: 'Dana', phone_number: '+639170000002', role: 'ADMIN' }).role).toBe('admin')
+    expect(mapUser({ user: { full_name: 'Carlo', role: { name: 'cashier' } } })).toMatchObject({ name: 'Carlo', role: 'cashier' })
+    expect(mapUser({ full_name: 'Carlo' }, 'cashier').role).toBe('cashier')
+    expect(mapUser({ full_name: 'Ana', role: 'customer' }, 'admin').role).toBe('customer')
+    expect(mapUser({ full_name: 'Ana' }).role).toBe('customer')
+  })
+
+  it('reads the role claim from an access token', () => {
+    const jwt = (claims: object) => `h.${btoa(JSON.stringify(claims)).replace(/=+$/, '')}.s`
+    expect(tokenRole(jwt({ sub: 'u1', role: 'cashier', exp: 1 }))).toBe('cashier')
+    expect(tokenRole(jwt({ roles: ['ADMIN'] }))).toBe('admin')
+    expect(tokenRole(jwt({ user: { role: 'admin' } }))).toBe('admin')
+    expect(tokenRole(jwt({ sub: 'u1' }))).toBeNull()
+    expect(tokenRole('not-a-jwt')).toBeNull()
+    expect(tokenRole(null)).toBeNull()
   })
 })
 

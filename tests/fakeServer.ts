@@ -8,9 +8,9 @@ type Handler = (req: Sent) => { status?: number, body?: unknown, headers?: Recor
 export const BASE = 'https://api.test/api'
 
 // An unsigned JWT that expires `minutes` from the (fake) clock's now
-export function jwt(minutes = 15) {
+export function jwt(minutes = 15, extra: object = {}) {
   const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '')
-  return `${b64({ alg: 'HS256' })}.${b64({ sub: 'u1', exp: Math.floor(Date.now() / 1000) + minutes * 60 })}.sig`
+  return `${b64({ alg: 'HS256' })}.${b64({ sub: 'u1', exp: Math.floor(Date.now() / 1000) + minutes * 60, ...extra })}.sig`
 }
 
 export const wrap = (data: unknown, statusCode = 200) => ({ statusCode, message: 'OK', data })

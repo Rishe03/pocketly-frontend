@@ -1,4 +1,4 @@
-import type { AccountData, Bank, CashierSlip, SessionUser } from '~/types/models'
+import type { AccountData, AccountStatus, AdminAccount, AuditFilter, AuditPage, Bank, CashierSlip, SessionUser } from '~/types/models'
 
 // The one seam between the app and the Pocketly backend (NestJS, see BACKEND-INTEGRATION.md).
 // Every store talks to the server only through this interface; services/httpApi.ts implements it
@@ -41,6 +41,8 @@ export interface CashOutInput {
 export interface TransferInput { accountNumber: string, amount: number, note?: string, mpin?: string }
 export interface RegisterInput { fullName: string, mobile: string, email: string, mpin: string }
 export interface ProfileChanges { name?: string, email?: string }
+export interface BankInput { name: string, code: string, fee: number, active: boolean }
+export interface BankChanges { name?: string, fee?: number, active?: boolean }
 
 export interface PocketlyApi {
   // ---- Session ----
@@ -81,6 +83,14 @@ export interface PocketlyApi {
   findSlip(reference: string): Promise<CashierSlip | null> // null: no slip with that code is visible
   listSlips(status?: 'pending'): Promise<CashierSlip[]> // newest first
   processSlip(reference: string, action: ProcessAction, note?: string): Promise<ProcessResult>
+
+  // ---- Admin (admin role only; the server checks it again) ----
+  listKnownAccounts(): Promise<AdminAccount[]> // accounts seen on recent cash slips
+  setAccountStatus(accountId: string, status: AccountStatus): Promise<ActionResult>
+  listAllBanks(): Promise<Bank[]> // active and inactive
+  createBank(input: BankInput): Promise<CreateResult>
+  updateBank(bankId: string, changes: BankChanges): Promise<ActionResult>
+  listAuditLogs(filter: AuditFilter): Promise<AuditPage>
 }
 
 // Thrown (not returned) when the call itself failed, as opposed to a business "no":

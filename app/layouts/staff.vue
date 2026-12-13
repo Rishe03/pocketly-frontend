@@ -14,7 +14,8 @@ const tabs = computed(() => [
   { to: '/cashier/queue', label: 'Pending slips', icon: 'i-lucide-list-checks' },
   ...(auth.role === 'admin' ? [{ to: '/admin', label: 'Admin', icon: 'i-lucide-shield-check' }] : [])
 ])
-const isActive = (to: string) => route.path === to
+// The Admin tab stays lit on the admin tool screens under it
+const isActive = (to: string) => route.path === to || (to === '/admin' && route.path.startsWith('/admin/'))
 
 const loggingOut = ref(false)
 async function logout() {

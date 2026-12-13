@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { useAccountStore } from '~/stores/account'
 import { useCashierStore } from '~/stores/cashier'
+import { useAdminStore } from '~/stores/admin'
 import { useApi } from '~/services'
 import { ApiError, NETWORK_MESSAGE, type RegisterInput } from '~/services/api'
 import type { SessionUser } from '~/types/models'
@@ -87,6 +88,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     useAccountStore().clear()
     useCashierStore().clear()
+    useAdminStore().clear()
   }
 
   async function logout(reason?: 'idle' | 'expired') {

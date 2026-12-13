@@ -72,14 +72,14 @@ export default defineNuxtConfig({
       // The scan misses icons named in .ts files (e.g. useNavItems), so every icon in use is also listed here
       icons: [
         'lucide:arrow-down', 'lucide:arrow-left', 'lucide:arrow-left-right', 'lucide:arrow-up',
-        'lucide:arrow-up-to-line', 'lucide:ban', 'lucide:bell', 'lucide:chart-line', 'lucide:check',
+        'lucide:arrow-up-to-line', 'lucide:ban', 'lucide:bell', 'lucide:chart-line', 'lucide:check', 'lucide:circle-check',
         'lucide:chevron-down', 'lucide:chevron-left', 'lucide:chevron-right', 'lucide:circle-alert',
         'lucide:clock', 'lucide:container', 'lucide:delete', 'lucide:download', 'lucide:eye', 'lucide:eye-off',
         'lucide:file-text', 'lucide:house', 'lucide:landmark', 'lucide:life-buoy', 'lucide:lock',
         'lucide:list-checks', 'lucide:lock-keyhole', 'lucide:log-out', 'lucide:mail', 'lucide:minus',
         'lucide:octagon-alert', 'lucide:pencil', 'lucide:phone', 'lucide:piggy-bank', 'lucide:plus',
-        'lucide:refresh-cw', 'lucide:scan-line', 'lucide:search', 'lucide:shield', 'lucide:shield-alert',
-        'lucide:shield-check', 'lucide:store', 'lucide:trash-2', 'lucide:trending-up', 'lucide:triangle-alert', 'lucide:upload', 'lucide:user',
+        'lucide:refresh-cw', 'lucide:scan-line', 'lucide:scroll-text', 'lucide:search', 'lucide:shield', 'lucide:shield-alert',
+        'lucide:shield-check', 'lucide:snowflake', 'lucide:store', 'lucide:trash-2', 'lucide:trending-up', 'lucide:triangle-alert', 'lucide:upload', 'lucide:user', 'lucide:users',
         'lucide:wallet', 'lucide:x'
       ]
     },

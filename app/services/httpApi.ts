@@ -3,13 +3,15 @@ import {
   type AccountSnapshot, type ActionResult, type CashOutInput, type CreatePocketInput, type CreateResult,
   type LockableFailure, type LoginResult, type MpinActionResult, type MpinReferenceResult, type PocketlyApi,
   type ProcessAction, type ProcessResult, type ProfileChanges, type ReferenceResult, type RegisterInput, type RegisterResult, type TransferInput,
-  type UpdatePocketInput
+  type UpdatePocketInput, type BankInput, type BankChanges
 } from '~/services/api'
 import {
   NO_CAP, errorText, friendly, listOf, mapAccount, mapBank, mapCashRequest, mapCashierSlip, mapHistoryRow, mapNotification,
-  mapPocket, mapUser, rowOf, str, toE164, tokenExpiry, type MapContext, type Row
+  mapPocket, mapUser, rowOf, str, toE164, tokenExpiry, tokenRole, type MapContext, type Row,
+  accountsFromSlips, mapAuditEntry, pageInfo
 } from '~/services/mappers'
-import type { SessionUser } from '~/types/models'
+import type { AccountStatus, AuditFilter, SessionUser } from '~/types/models'
+import { roleOfRow } from '~/utils/roles'
 
 // The real backend (NestJS on Railway, OpenAPI at <apiBase>/docs).
 // Sessions: POST /auth/login returns a short-lived access token (15 min) and sets an HTTP-only
@@ -22,6 +24,9 @@ export const WRONG_MPIN = 'Incorrect MPIN. Try again.'
 export const TOO_MANY = 'Too many attempts.'
 const GENERIC = 'Something went wrong. Please try again.'
 export const NOT_STAFF = 'Only cashiers and admins can do this. Log in with a staff account.'
+export const NOT_ADMIN = 'Only admins can do this. Log in with an admin account.'
+export const ACCOUNT_NOT_FOUND = 'No account has that ID. Check it and try again.'
+export const AUDIT_PAGE_SIZE = 20
 export const SLIP_NOT_FOUND = 'No slip has that reference code. Check the code on the customer\'s screen.'
 const MAX_TRIES = 3
 const LOCK_SECONDS = 30
@@ -242,7 +247,9 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       if (!token) throw new ApiError('network', NETWORK_MESSAGE)
       setToken(token)
       setTries(null)
-      const user = data.user && typeof data.user === 'object' ? mapUser(data.user as Row) : await me()
+      // Use the user in the reply when it says who they are; otherwise ask /users/me
+      const inReply = data.user && typeof data.user === 'object' ? data.user as Row : null
+      const user = inReply && (roleOfRow(inReply) || tokenRole(token)) ? mapUser(inReply, tokenRole(token)) : await me()
       return { ok: true, user: user.mobile ? user : { ...user, mobile } }
     }
     if (reply.status === 423 || reply.status === 429) {
@@ -260,7 +267,7 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
   }
 
   async function me(): Promise<SessionUser> {
-    return mapUser(rowOf(await read('/users/me')))
+    return mapUser(rowOf(await read('/users/me')), tokenRole(accessToken))
   }
 
   // Slips are cancelled by id; the app knows them by their reference code
@@ -287,6 +294,16 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
     return listOf(reply.body)
   }
   const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt)
+
+  // ---- Admin ----
+  // Like staffRead: a refusal becomes a message on the admin screen, not a broken page
+  async function adminRead(path: string, query?: CallOptions['query']): Promise<unknown> {
+    const reply = await call('GET', path, { query })
+    if (reply.status === 403) throw new ApiError('network', NOT_ADMIN)
+    if (!reply.ok) throw new ApiError('network', NETWORK_MESSAGE)
+    return reply.body
+  }
+  const adminFailure = (reply: Reply, fallback: string) => (reply.status === 403 ? { ok: false as const, message: NOT_ADMIN } : failure(reply, fallback))
 
   return {
     // ---- Session ----
@@ -512,6 +529,55 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       if (reply.status === 403) return { ok: false, message: NOT_STAFF }
       if (reply.status === 404) return { ok: false, message: SLIP_NOT_FOUND }
       return failure(reply, 'This slip can no longer be processed.')
+    },
+
+    // ---- Admin ----
+    async listKnownAccounts() {
+      return accountsFromSlips((await staffRead({ limit: 100 })).map(mapCashierSlip).sort(newestFirst))
+    },
+
+    async setAccountStatus(accountId: string, status: AccountStatus): Promise<ActionResult> {
+      const reply = await call('PATCH', `/admin/accounts/${encodeURIComponent(accountId.trim())}/status`, { body: { status } })
+      if (reply.ok) return { ok: true }
+      if (reply.status === 404 || reply.status === 400) return { ok: false, message: ACCOUNT_NOT_FOUND }
+      return adminFailure(reply, 'The account status could not be changed.')
+    },
+
+    async listAllBanks() {
+      return listOf(await adminRead('/partner-banks', { include_inactive: true })).map(mapBank)
+    },
+
+    async createBank(input: BankInput): Promise<CreateResult> {
+      const body = { name: input.name.trim(), code: input.code.trim().toUpperCase(), fee: input.fee, is_active: input.active }
+      const reply = await call('POST', '/admin/partner-banks', { body })
+      if (reply.ok) return { ok: true, id: str(rowOf(reply.body).id) }
+      if (reply.status === 409) return { ok: false, message: `A partner bank already uses the code ${body.code}.` }
+      return adminFailure(reply, 'The partner bank could not be added.')
+    },
+
+    async updateBank(bankId: string, changes: BankChanges): Promise<ActionResult> {
+      const body: Row = {}
+      if (changes.name !== undefined) body.name = changes.name.trim()
+      if (changes.fee !== undefined) body.fee = changes.fee
+      if (changes.active !== undefined) body.is_active = changes.active
+      const reply = await call('PATCH', `/admin/partner-banks/${encodeURIComponent(bankId)}`, { body })
+      if (reply.ok) return { ok: true }
+      if (reply.status === 404) return { ok: false, message: 'That partner bank no longer exists. Refresh the list.' }
+      return adminFailure(reply, 'The partner bank could not be changed.')
+    },
+
+    async listAuditLogs(filter: AuditFilter) {
+      const page = Math.max(1, filter.page ?? 1)
+      const body = await adminRead('/admin/audit-logs', {
+        page,
+        limit: AUDIT_PAGE_SIZE,
+        action: filter.action?.trim().toUpperCase() || undefined,
+        entity: filter.entity?.trim().toLowerCase() || undefined,
+        from: filter.from || undefined,
+        to: filter.to || undefined
+      })
+      const entries = listOf(body).map(mapAuditEntry)
+      return { entries, page, ...pageInfo(body, page, AUDIT_PAGE_SIZE, entries.length) }
     }
   }
 }

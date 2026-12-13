@@ -39,8 +39,42 @@ export const isStaff = (role: UserRole | null | undefined) => role === 'cashier'
 // What the server calls the role -> the app's role. Anything unknown is treated as a customer,
 // the role with the least access to staff tools.
 export function toRole(v: unknown): UserRole {
-  const r = String(v ?? '').toLowerCase()
-  return r === 'cashier' || r === 'admin' ? r : 'customer'
+  return readRole(v) ?? 'customer'
+}
+
+const rank: Record<UserRole, number> = { customer: 0, cashier: 1, admin: 2 }
+
+// Reads a role from any of the shapes a server may send: 'cashier', 'ADMIN', 'ROLE_ADMIN',
+// { name: 'admin' }, or a list such as ['customer', 'cashier'] (the highest one wins).
+// Returns null when nothing in it is a role the app knows, so callers can look elsewhere.
+export function readRole(v: unknown): UserRole | null {
+  if (Array.isArray(v)) {
+    let best: UserRole | null = null
+    for (const item of v) {
+      const r = readRole(item)
+      if (r && (!best || rank[r] > rank[best])) best = r
+    }
+    return best
+  }
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>
+    return readRole(o.name ?? o.code ?? o.slug ?? o.value ?? o.role ?? o.type)
+  }
+  if (typeof v !== 'string') return null
+  const r = v.trim().toLowerCase().replace(/^role[_:-]/, '')
+  if (r === 'admin' || r === 'administrator' || r === 'superadmin' || r === 'super_admin') return 'admin'
+  if (r === 'cashier' || r === 'teller') return 'cashier'
+  if (r === 'customer' || r === 'student' || r === 'user') return 'customer'
+  return null
+}
+
+// The role inside a user record, wherever the server put it
+export function roleOfRow(row: Record<string, unknown>): UserRole | null {
+  for (const v of [row.role, row.user_role, row.userRole, row.roles, row.role_name, row.roleName]) {
+    const r = readRole(v)
+    if (r) return r
+  }
+  return null
 }
 
 export const roleLabel = (role: UserRole) => ({ customer: 'Customer', cashier: 'Cashier', admin: 'Admin' })[role]

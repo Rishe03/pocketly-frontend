@@ -1,7 +1,7 @@
-import type { AppNotification, Bank, CashierSlip, Pocket, PocketActivity, SessionUser, Transaction } from '~/types/models'
+import type { AccountStatus, AdminAccount, AppNotification, AuditEntry, Bank, CashierSlip, Pocket, PocketActivity, SessionUser, Transaction, UserRole } from '~/types/models'
 import { shortName } from '~/utils/names'
 import { CAP_MAX } from '~/utils/limits'
-import { toRole } from '~/utils/roles'
+import { roleOfRow, toRole } from '~/utils/roles'
 
 // Turns the backend's JSON (snake_case, money as numbers or decimal strings, ISO dates in UTC)
 // into the app's own shapes. Kept free of any network code so it can be unit-tested on its own.
@@ -81,11 +81,14 @@ export function friendly(text: string, fallback: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-export function mapUser(row: Row): SessionUser {
+export function mapUser(row: Row, fallbackRole?: UserRole | null): SessionUser {
+  // Some servers wrap the profile: { user: { ... } } or { profile: { ... } }
+  const inner = [row.user, row.profile].find(v => v && typeof v === 'object') as Row | undefined
+  const r = inner ? { ...inner, ...row } : row
   return {
-    name: str(row.full_name ?? row.fullName ?? row.name),
-    mobile: fromE164(row.phone_number ?? row.phoneNumber),
-    role: toRole(row.role)
+    name: str(r.full_name ?? r.fullName ?? r.name),
+    mobile: fromE164(r.phone_number ?? r.phoneNumber),
+    role: roleOfRow(row) ?? (inner ? roleOfRow(inner) : null) ?? toRole(fallbackRole)
   }
 }
 
@@ -232,6 +235,8 @@ export function mapCashierSlip(row: Row): CashierSlip {
     expiresAt: opt(row.expires_at ?? row.expiresAt) ? toLocalMinute(row.expires_at ?? row.expiresAt) : undefined,
     customerName: opt(row.full_name ?? row.customer_name ?? user.full_name ?? user.fullName ?? user.name),
     accountNumber: opt(row.account_number ?? account.account_number ?? account.accountNumber),
+    accountId: opt(row.account_id ?? row.accountId ?? account.id),
+    accountStatus: toAccountStatus(row.account_status ?? account.status),
     pocketName: opt(row.pocket_name ?? pocket.name),
     note: opt(row.note ?? row.cashier_note ?? row.remarks)
   }
@@ -298,13 +303,94 @@ export function mapAccount(row: Row) {
 
 // The access token's own expiry (JWT "exp", seconds), read without checking the signature:
 // only used to refresh it a little before it runs out
-export function tokenExpiry(token: string): number | null {
+function tokenClaims(token: string): Row | null {
   try {
     const part = token.split('.')[1]
     if (!part) return null
-    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=')))
-    return typeof json.exp === 'number' ? json.exp * 1000 : null
+    const json: unknown = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=')))
+    return json && typeof json === 'object' ? json as Row : null
   } catch {
     return null
   }
+}
+
+export function tokenExpiry(token: string): number | null {
+  const exp = tokenClaims(token)?.exp
+  return typeof exp === 'number' ? exp * 1000 : null
+}
+
+// The role written into the access token (a JWT "role" or "roles" claim), read without checking
+// the signature. Only a fallback for showing the right screens when the profile has no role:
+// the server still checks the real token on every staff request.
+export function tokenRole(token: string | null): UserRole | null {
+  const claims = token ? tokenClaims(token) : null
+  if (!claims) return null
+  const nested = claims.user && typeof claims.user === 'object' ? roleOfRow(claims.user as Row) : null
+  return roleOfRow(claims) ?? nested
+}
+
+// ---- Admin ----
+export function toAccountStatus(v: unknown): AccountStatus | undefined {
+  const s = str(v).toLowerCase()
+  return s === 'active' || s === 'frozen' || s === 'closed' ? s : undefined
+}
+
+// The accounts on a list of cash slips, one entry per account, in the order first seen
+export function accountsFromSlips(slips: CashierSlip[]): AdminAccount[] {
+  const seen = new Map<string, AdminAccount>()
+  for (const s of slips) {
+    if (!s.accountId) continue
+    const had = seen.get(s.accountId)
+    // The first (newest) slip wins; older ones only fill in what it left out
+    seen.set(s.accountId, {
+      id: s.accountId,
+      accountNumber: had?.accountNumber ?? s.accountNumber,
+      customerName: had?.customerName ?? s.customerName,
+      status: had?.status ?? s.accountStatus
+    })
+  }
+  return [...seen.values()]
+}
+
+// Audit "details" may be an object, a JSON string or plain text: turn it into one short line
+function detailsLine(v: unknown): string | undefined {
+  let value = v
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value)
+    } catch {
+      return opt(value)
+    }
+  }
+  if (!isRow(value)) return opt(value)
+  const parts = Object.entries(value)
+    .filter(([, x]) => x !== null && x !== undefined && x !== '' && typeof x !== 'object')
+    .map(([k, x]) => `${k.replace(/_/g, ' ')}: ${String(x)}`)
+  return parts.length ? parts.join(' · ') : undefined
+}
+
+export function mapAuditEntry(row: Row): AuditEntry {
+  const user = isRow(row.user) ? row.user : isRow(row.actor) ? row.actor : {}
+  return {
+    id: str(row.id),
+    action: str(row.action ?? row.event ?? row.type).toUpperCase() || 'EVENT',
+    entity: opt(row.entity ?? row.entity_type ?? row.entityType),
+    entityId: opt(row.entity_id ?? row.entityId),
+    actor: opt(user.full_name ?? user.name ?? row.actor_name ?? row.user_id ?? row.userId ?? row.actor_id),
+    details: detailsLine(row.details ?? row.metadata ?? row.meta ?? row.payload ?? row.description),
+    ip: opt(row.ip_address ?? row.ipAddress ?? row.ip),
+    createdAt: toLocalMinute(row.created_at ?? row.createdAt ?? row.timestamp)
+  }
+}
+
+// Paging facts, wherever the server put them: { meta: { page, limit, total } }, top-level, or none
+export function pageInfo(body: unknown, page: number, limit: number, count: number): { hasMore: boolean, total?: number } {
+  const outer = isRow(body) ? body : {}
+  const data = isRow(outer.data) ? outer.data : {}
+  const meta = [outer.meta, data.meta, outer.pagination, data.pagination].find(isRow) ?? { ...data, ...outer }
+  const total = Number(meta.total ?? meta.total_count ?? meta.totalItems ?? meta.count)
+  const pages = Number(meta.total_pages ?? meta.totalPages ?? meta.last_page ?? meta.lastPage)
+  if (Number.isFinite(pages) && pages > 0) return { hasMore: page < pages, total: Number.isFinite(total) ? total : undefined }
+  if (Number.isFinite(total) && total >= 0) return { hasMore: page * limit < total, total }
+  return { hasMore: count >= limit }
 }

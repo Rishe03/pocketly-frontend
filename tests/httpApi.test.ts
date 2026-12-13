@@ -38,6 +38,29 @@ function backend(extra: (req: Sent) => ReturnType<Parameters<typeof fakeServer>[
 }
 
 describe('login', () => {
+  // A staff account on a server whose profile does not say the role in the usual place
+  function staffServer(login: object, me: object) {
+    const token = jwt(15, { role: 'CASHIER' })
+    const server = fakeServer((req) => {
+      if (req.path === '/auth/login') return { body: wrap({ access_token: token, ...login }) }
+      if (req.path === '/users/me') return { body: wrap(me) }
+      return undefined
+    })
+    return { api: createHttpApi(BASE, { fetch: server.fetch, storage: memoryStorage() }), server }
+  }
+
+  it('opens staff screens when the role comes as an object, a list, or only in the token', async () => {
+    const nested = staffServer({ user: { full_name: 'Dana', role: { name: 'ADMIN' } } }, {})
+    expect(await nested.api.login('9170000002', '2222')).toMatchObject({ ok: true, user: { role: 'admin' } })
+    expect(nested.server.sent.map(s => s.path)).toEqual(['/auth/login'])
+
+    const listed = staffServer({}, { full_name: 'Carlo', roles: ['ROLE_CASHIER'] })
+    expect(await listed.api.login('9170000001', '1111')).toMatchObject({ ok: true, user: { name: 'Carlo', role: 'cashier' } })
+
+    const tokenOnly = staffServer({}, { full_name: 'Carlo' })
+    expect(await tokenOnly.api.login('9170000001', '1111')).toMatchObject({ ok: true, user: { role: 'cashier' } })
+  })
+
   it('sends E.164 and the MPIN once, keeps the token out of storage, and returns the user', async () => {
     const { api, server, storage } = backend()
     const r = await api.login('9171234567', '1357')

@@ -43,7 +43,10 @@ A simulated digital banking app built around saving. Customers log in with a mob
   - Approve or reject the slip with an optional note, after a confirmation step.
   - Slips that were already processed, cancelled or expired cannot be processed again.
 - **Pending slips:** every slip waiting for a cashier, with filters.
-- **Admin home:** links to the cashier tools, and lists the admin tools still to be built.
+- **Admin home:** the admin tools and the cashier tools on one page.
+- **Customer accounts (admin):** freeze, reactivate or close an account, after a confirmation. Accounts are listed from recent cash slips, or opened by their account ID (the audit log links to them).
+- **Partner banks (admin):** add a bank (name, routing code, fee), change its name or fee, and turn it on or off for customers.
+- **Audit log (admin):** security and admin events, newest first, 20 per page, filtered by action, what it was about, and dates.
 
 **Everywhere**
 - Logs you out after 1 minute without activity.
@@ -60,6 +63,10 @@ A simulated digital banking app built around saving. Customers log in with a mob
 |---|---|---|---|
 | ![Insights](docs/screenshots/insights.png) | ![Cash-in slip](docs/screenshots/cash-in-slip.png) | ![Pending slips](docs/screenshots/cashier-queue.png) | ![Counter](docs/screenshots/cashier-counter.png) |
 
+| Admin home | Customer accounts | Partner banks | Audit log |
+|---|---|---|---|
+| ![Admin home](docs/screenshots/admin-home.png) | ![Customer accounts](docs/screenshots/admin-accounts.png) | ![Partner banks](docs/screenshots/admin-banks.png) | ![Audit log](docs/screenshots/admin-audit.png) |
+
 Desktop:
 
 ![Desktop Home](docs/screenshots/desktop-home.png)
@@ -72,7 +79,7 @@ The backend returns the user's role at login. The app sends each role to its own
 |---|---|---|
 | Customer | `/` | customer pages only |
 | Cashier | `/cashier` | Counter and Pending slips |
-| Admin | `/admin` | admin page and the cashier tools |
+| Admin | `/admin` | admin tools (accounts, partner banks, audit log) and the cashier tools |
 
 The server checks the role again on every staff request, so the routing only decides what each person sees.
 
@@ -148,7 +155,7 @@ app/
 │   ├── httpApi.ts           # its implementation: requests, session tokens, MPIN lockout
 │   ├── mappers.ts           # backend JSON -> the app's own types
 │   └── index.ts             # useApi()
-├── stores/                  # auth, account, registration, cashier (Pinia)
+├── stores/                  # auth, account, registration, cashier, admin (Pinia)
 ├── types/models.ts          # Pocket, Transaction, CashierSlip, SessionUser, ...
 └── utils/                   # money/date formatting, limits, goalPlan, roles, pageMotion, ...
 public/                      # favicon (Pocketly logo)
@@ -177,6 +184,7 @@ docs/screenshots/            # images used in this README
 | `/support` | Help center | customer |
 | `/cashier`, `/cashier/queue` | Counter, Pending slips | cashier, admin |
 | `/admin` | Admin home | admin |
+| `/admin/accounts`, `/admin/banks`, `/admin/audit` | Customer accounts, Partner banks, Audit log | admin |
 
 Logged-out visitors who open a private page go to `/welcome` (for `/`) or `/login`.
 
@@ -193,6 +201,7 @@ Every store talks to the server only through `PocketlyApi` (`app/services/api.ts
 | Transfer / Bank Transfer | `POST /transactions/transfer`, `POST /external-transfers` |
 | Settings | `PATCH /users/me`, `/accounts/me/daily-cap`, `/accounts/me/security-settings` |
 | Cashier | `GET /cash-requests?reference_code=` / `?status=pending`, `POST /cashier/cash-requests/process` |
+| Admin | `PATCH /admin/accounts/:id/status`, `GET /partner-banks?include_inactive=true`, `POST /admin/partner-banks`, `PATCH /admin/partner-banks/:id`, `GET /admin/audit-logs` |
 
 [BACKEND-INTEGRATION.md](BACKEND-INTEGRATION.md) has the full route map, the decisions made, and the open questions for the backend team.
 
@@ -231,20 +240,22 @@ npm run lint
 | `tests/httpApi.test.ts` | login and lockouts, token refresh, wrong MPIN vs expired session, request bodies, slips, sign-up, cashier calls (against a fake `fetch`) |
 | `tests/mappers.test.ts` | backend JSON → app types |
 | `tests/goalPlan.test.ts` | weekly pace, projected date, weekly amount needed, overspending |
-| `tests/roles.test.ts` | which role may open which page; slip codes |
+| `tests/roles.test.ts` | which role may open which page; reading the role in any shape; slip codes |
+| `tests/admin.test.ts` | account status, partner banks, audit log paging and filters, input rules (against a fake `fetch`) |
 | `tests/pageMotion.test.ts` | transition direction |
 | `tests/logic.test.ts` | amount formatting, MPIN strength, 30-day overview, savings chart |
 
 The full flows were also tested in a browser against a local stand-in of the backend:
 - **Customer:** lockout, reload, transfer, cash-in/out, bank transfer, pockets, change MPIN, notifications and sign-up.
 - **Cashier:** approve and reject, and the role redirects for all three roles.
+- **Admin:** freeze and close accounts (a frozen customer cannot cash in), add, edit and turn off partner banks, page and filter the audit log, and a cashier being kept out of the admin pages.
 
 ## Known limitations
 
 - **Goal dates** are saved in a cookie on the device until the backend adds a `target_date` field to pockets.
 - **Log out** ends the session in the app. The backend has no logout route yet to clear the refresh cookie.
 - **Forgot MPIN and close account** are handled in person or through support: the backend has no customer routes for them.
-- **Admin tools** (freeze accounts, partner banks, audit log) are supported by the backend, but their screens are not built yet.
+- **Finding accounts:** the backend has no route that lists or searches accounts, so the admin sees the accounts on recent cash slips and can open any other one by its account ID.
 - **Deploying** the frontend on another domain needs the backend's refresh cookie set to `SameSite=None; Secure`, and CORS for that domain.
 
 ## Team
