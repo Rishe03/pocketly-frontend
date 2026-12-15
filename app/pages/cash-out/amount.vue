@@ -82,6 +82,7 @@ async function onContinue() {
   }
   draft.value.amount = amount.value
   draft.value.otpVerified = false // a new amount needs a new code
+  draft.value.otpToken = ''
   await navigateTo('/cash-out/verify')
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRegistrationStore } from '~/stores/registration'
 
-// Sign-up step 2: prove the mobile number with a one-time code (seeded demo code for now)
+// Sign-up step 2: prove the mobile number with a server-issued 6-digit OTP
 definePageMeta({
   layout: 'auth',
   // No number yet (for example the page was refreshed): start from Create Account
@@ -13,8 +13,8 @@ useHead({ title: 'Verify your number' })
 
 const registration = useRegistrationStore()
 
-async function onVerified() {
-  registration.setVerified()
+async function onVerified(token: string | undefined) {
+  registration.setVerified(token ?? '')
   await navigateTo('/register/mpin')
 }
 </script>

@@ -3,15 +3,15 @@ import {
   type AccountSnapshot, type ActionResult, type CashOutInput, type CreatePocketInput, type CreateResult,
   type LockableFailure, type LoginResult, type MpinActionResult, type MpinReferenceResult, type PocketlyApi,
   type ProcessAction, type ProcessResult, type ProfileChanges, type ReferenceResult, type RegisterInput, type RegisterResult, type TransferInput,
-  type UpdatePocketInput, type BankInput, type BankChanges, type OtpResult, type ResetMpinInput, type SupportInput, type SupportResult
+  type UpdatePocketInput, type BankInput, type BankChanges, type OtpResult, type ResetMpinInput, type SendOtpResult, type SupportInput, type SupportResult
 } from '~/services/api'
 import {
   NO_CAP, errorText, friendly, listOf, mapAccount, mapBank, mapCashRequest, mapCashierSlip, mapHistoryRow, mapNotification,
-  mapPocket, mapUser, rowOf, str, toE164, tokenExpiry, tokenRole, type MapContext, type Row,
+  mapPocket, mapUser, num, rowOf, str, toE164, tokenExpiry, tokenRole, type MapContext, type Row,
   accountsFromSlips, mapAuditEntry, pageInfo, mapStanding, mapSupportRequest, statusInMessage
 } from '~/services/mappers'
 import type { AccountStanding, AccountStatus, AuditFilter, OtpPurpose, SessionUser, SupportStatus } from '~/types/models'
-import { DEMO_OTP } from '~/utils/otp'
+import { OTP_RESEND_SECONDS } from '~/utils/otp'
 import { roleOfRow } from '~/utils/roles'
 
 // The real backend (NestJS on Railway, OpenAPI at <apiBase>/docs).
@@ -29,6 +29,7 @@ export const NOT_ADMIN = 'Only admins can do this. Log in with an admin account.
 export const ACCOUNT_NOT_FOUND = 'No account has that ID. Check it and try again.'
 export const AUDIT_PAGE_SIZE = 20
 export const WRONG_OTP = 'That code is not right. Check it and try again.'
+export const OTP_EXPIRED = 'That code expired. Tap Resend to get a new one.'
 export const SUPPORT_OFFLINE = 'Online support requests are not available yet. Call (02) 8888 7625 or email help@pocketly.example.'
 export const RESET_OFFLINE = 'Resetting your MPIN in the app is not available yet. Visit any Pocketly cashier with a valid ID.'
 export const SUPPORT_OFFLINE_ADMIN = 'The server has no support-request routes yet (GET /admin/support-requests). See BACKEND-INTEGRATION.md.'
@@ -203,6 +204,16 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
   const lockLeft = (until: number) => Math.max(0, Math.ceil((until - now()) / 1000))
   const lockedOut = (until: number): LockableFailure => ({ ok: false, message: TOO_MANY, retryAfterSeconds: lockLeft(until) })
 
+  // Sends the OTP verification_token with a request. The live DTOs for register, cash-out and bank
+  // transfer do not list that field yet, and a strict server answers 400 "property verification_token
+  // should not exist". Only that exact refusal is retried once without it, so a server that accepts
+  // the field gets it, and one that does not still works.
+  async function withTokenFallback(hasToken: boolean, run: (withToken: boolean) => Promise<Reply>): Promise<Reply> {
+    const reply = await run(hasToken)
+    if (hasToken && reply.status === 400 && /verification_token/i.test(errorText(reply.body))) return run(false)
+    return reply
+  }
+
   async function withMpin<T extends { ok: true }>(
     hasMpin: boolean,
     run: () => Promise<Reply>,
@@ -279,8 +290,40 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
   }
 
   // ---- One-time codes ----
-  // POST /auth/verify-otp checks the code. Until that route exists, the seeded demo code is
-  // checked here instead, so the screens work end to end. Wrong codes count like wrong MPINs.
+  // POST /auth/send-otp generates and dispatches a real 6-digit OTP; POST /auth/verify-otp verifies
+  // it on the server and issues a short-lived single-use verification_token.
+  // The live server has no send-otp route yet: that reads as "no SMS" (ok + noSms), not as an error,
+  // so the code screen still works with the code the backend team seeded.
+  async function sendOtp(mobile: string, purpose: OtpPurpose): Promise<SendOtpResult> {
+    const reply = await call('POST', '/auth/send-otp', {
+      auth: purpose === 'cash_out',
+      body: { phone_number: toE164(mobile), purpose }
+    })
+    if (routeMissing(reply)) {
+      return { ok: true, cooldownSeconds: OTP_RESEND_SECONDS, expiresInSeconds: 300, noSms: true }
+    }
+    if (reply.ok) {
+      const data = rowOf(reply.body)
+      const cooldownSeconds = num(data.cooldown_seconds) || OTP_RESEND_SECONDS
+      const expiresInSeconds = num(data.expires_in_seconds) || 300
+      const devCode = str(data.dev_code) || undefined
+      return { ok: true, cooldownSeconds, expiresInSeconds, ...(devCode ? { devCode } : {}) }
+    }
+    if (reply.status === 409) {
+      return { ok: false, message: 'That mobile number is already registered. Please log in instead.' }
+    }
+    if (reply.status === 423 || reply.status === 429) {
+      const wait = reply.retryAfter ?? OTP_RESEND_SECONDS
+      return {
+        ok: false,
+        message: friendly(errorText(reply.body), `Please wait ${wait} seconds before requesting a new code.`),
+        retryAfterSeconds: wait
+      }
+    }
+    return failure(reply, 'We could not send a verification code right now. Please try again.')
+  }
+
+  // The server checks the code (no local fallback). Wrong codes count like wrong MPINs.
   async function verifyOtp(mobile: string, code: string, purpose: OtpPurpose): Promise<OtpResult> {
     const tries = locks.otp
     if (lockLeft(tries.until) > 0) return lockedOut(tries.until)
@@ -288,27 +331,35 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       auth: purpose === 'cash_out', // sign-up and Forgot MPIN happen before logging in
       body: { phone_number: toE164(mobile), code, purpose }
     })
-    let token: string | undefined
-    let passed: boolean
-    if (routeMissing(reply)) passed = code === DEMO_OTP
-    else if (reply.ok) {
+
+    if (reply.ok) {
       const data = rowOf(reply.body)
-      passed = data.valid === undefined && data.verified === undefined ? true : Boolean(data.valid ?? data.verified)
-      token = str(data.verification_token ?? data.otp_token ?? data.token) || undefined
+      const passed = data.valid === undefined && data.verified === undefined ? true : Boolean(data.valid ?? data.verified)
+      const token = str(data.verification_token ?? data.otp_token ?? data.token) || undefined
+      if (passed) {
+        tries.fails = 0
+        tries.until = 0
+        saveLocks()
+        return { ok: true, token }
+      }
     } else if (reply.status === 423 || reply.status === 429) {
       tries.fails = 0
       tries.until = now() + (reply.retryAfter ?? LOCK_SECONDS) * 1000
       saveLocks()
-      return lockedOut(tries.until)
-    } else if (reply.status === 400 || reply.status === 401 || reply.status === 422) passed = false
-    else return failure(reply)
-
-    if (passed) {
-      tries.fails = 0
-      tries.until = 0
-      saveLocks()
-      return { ok: true, token }
+      return {
+        ok: false,
+        message: friendly(errorText(reply.body), TOO_MANY),
+        retryAfterSeconds: lockLeft(tries.until)
+      }
+    } else if (reply.status === 400 || reply.status === 401 || reply.status === 422) {
+      const raw = errorText(reply.body)
+      if (/expired|not requested/i.test(raw)) {
+        return { ok: false, message: OTP_EXPIRED }
+      }
+    } else {
+      return failure(reply)
     }
+
     tries.fails++
     if (tries.fails >= MAX_TRIES) {
       tries.fails = 0
@@ -386,21 +437,26 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
     login,
 
     async logout() {
-      // The backend has no logout route yet: the access token is forgotten here, and the
-      // refresh cookie is no longer used because the session hint is gone.
-      dropSession()
+      // POST /auth/logout clears the HTTP-only refresh cookie. The local session is dropped
+      // either way, so a network error never leaves the user logged in on this device.
+      try {
+        await call('POST', '/auth/logout', { auth: false })
+      } finally {
+        dropSession()
+      }
     },
 
     async register(input: RegisterInput): Promise<RegisterResult> {
-      const reply = await call('POST', '/auth/register', {
+      const reply = await withTokenFallback(!!input.verificationToken, withToken => call('POST', '/auth/register', {
         auth: false,
         body: {
           full_name: input.fullName,
           phone_number: toE164(input.mobile),
           ...(input.email ? { email: input.email } : {}),
-          mpin: input.mpin
+          mpin: input.mpin,
+          ...(withToken && input.verificationToken ? { verification_token: input.verificationToken } : {})
         }
-      })
+      }))
       if (reply.status === 409) return { ok: false, message: 'That mobile number or email is already registered.' }
       if (!reply.ok) return failure(reply, 'We could not create your account. Please try again.')
       const session = await login(input.mobile, input.mpin)
@@ -415,6 +471,7 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       )
     },
 
+    sendOtp,
     verifyOtp,
 
     async resetMpin(input: ResetMpinInput) {
@@ -527,27 +584,31 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
 
     requestCashOut(input: CashOutInput): Promise<MpinReferenceResult> {
       const mpin = input.mpin ? { mpin: input.mpin } : {}
+      const key = uuid()
+      const otp = (withToken: boolean) => (withToken && input.verificationToken ? { verification_token: input.verificationToken } : {})
       const run = input.bank
-        ? () => call('POST', '/external-transfers', {
+        ? () => withTokenFallback(!!input.verificationToken, withToken => call('POST', '/external-transfers', {
             mpin: !!input.mpin,
             body: {
               partner_bank_id: input.bank!.bankId,
               recipient_account_no: input.bank!.accountNo,
               recipient_name: input.bank!.accountName,
               amount: input.amount,
-              idempotency_key: uuid(),
-              ...mpin
+              idempotency_key: key,
+              ...mpin,
+              ...otp(withToken)
             }
-          })
-        : () => call('POST', '/cash-requests', {
+          }))
+        : () => withTokenFallback(!!input.verificationToken, withToken => call('POST', '/cash-requests', {
             mpin: !!input.mpin,
             body: {
               type: 'cash_out',
               amount: input.amount,
               ...(input.sourceId !== 'main' ? { pocket_id: input.sourceId } : {}),
-              ...mpin
+              ...mpin,
+              ...otp(withToken)
             }
-          })
+          }))
       return withMpin(!!input.mpin, run, reply => ({ ok: true as const, reference: referenceOf(reply) }))
     },
     cancelCashOut: cancelSlip,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Forgot MPIN, step 2 of 3: the one-time code (seeded demo code for now)
+// Forgot MPIN, step 2 of 3: verify the server-issued 6-digit OTP and keep its verification_token
 definePageMeta({
   layout: 'auth',
   middleware: () => {

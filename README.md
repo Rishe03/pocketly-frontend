@@ -27,7 +27,7 @@ A simulated digital banking app built around saving. Customers log in with a mob
 
 **Customers**
 - Sign up in five steps: details, one-time code, create MPIN, confirm MPIN, optional daily cap. The account number appears on the success screen.
-- **One-time codes (seeded demo):** sign-up, Forgot MPIN and every cash-out or bank transfer ask for a 6-digit code. No SMS is sent yet: the screen says to use the demo code `123456`, which the backend team seeds. 3 wrong codes → 30-second wait.
+- **One-time codes (server-checked):** sign-up, Forgot MPIN and every cash-out or bank transfer ask for a 6-digit code. The screen asks the server for a code (`POST /auth/send-otp`), the server checks it (`POST /auth/verify-otp`) and returns a single-use `verification_token` that the next request carries. The app has no built-in code. Until the server has a send-otp route, the screen says no SMS is sent yet. 3 wrong codes → 30-second wait.
 - **Forgot MPIN:** mobile number → code → new MPIN and confirm.
 - Log in with an on-screen MPIN keypad. The physical keyboard works too.
 - Home: Main Balance with hide/show, quick actions (Cash-in, Cash-out, Transfer, Bank Transfer), a 30-day overview and recent activity.
@@ -213,7 +213,7 @@ Every store talks to the server only through `PocketlyApi` (`app/services/api.ts
 | Transfer / Bank Transfer | `POST /transactions/transfer`, `POST /external-transfers` |
 | Settings | `PATCH /users/me`, `/accounts/me/daily-cap`, `/accounts/me/security-settings` |
 | Cashier | `GET /cash-requests?reference_code=` / `?status=pending`, `POST /cashier/cash-requests/process` |
-| One-time codes, Forgot MPIN (proposed) | `POST /auth/verify-otp`, `POST /auth/reset-mpin`; without them the seeded demo code `123456` is checked in the app |
+| One-time codes, Forgot MPIN | `POST /auth/send-otp` (not on the live server yet), `POST /auth/verify-otp`, `POST /auth/reset-mpin`; logout calls `POST /auth/logout` |
 | Support requests (proposed) | `POST/GET /support-requests`, `GET /admin/support-requests`, `PATCH /admin/support-requests/:id` |
 | Admin | `PATCH /admin/accounts/:id/status`, `GET /partner-banks?include_inactive=true`, `POST /admin/partner-banks`, `PATCH /admin/partner-banks/:id`, `GET /admin/audit-logs` |
 
@@ -269,9 +269,9 @@ The full flows were also tested in a browser against a local stand-in of the bac
 ## Known limitations
 
 - **Goal dates** are saved in a cookie on the device until the backend adds a `target_date` field to pockets.
-- **Log out** ends the session in the app. The backend has no logout route yet to clear the refresh cookie.
-- **One-time codes are a seeded demo:** no SMS is sent, and until `POST /auth/verify-otp` exists the app itself checks the demo code `123456`. That check runs in the browser, so it is a demo, not a security control. The backend must check the code before this is real.
-- **Forgot MPIN, support requests:** the backend has no routes for them yet (see BACKEND-INTEGRATION.md, "Proposed routes"). The screens say so honestly: Forgot MPIN points to a cashier, support shows the hotline.
+- **Log out** calls `POST /auth/logout` to clear the refresh cookie, and ends the session in the app even if that call fails.
+- **One-time codes:** the server checks every code. The live backend has no `POST /auth/send-otp` yet, so no SMS is sent and the code screen says so (the team's seeded code still works with `/auth/verify-otp`). Its register, cash-out and bank-transfer DTOs also do not list `verification_token` yet: the app sends it, and if a strict server refuses that field the app retries once without it. The backend must add both before codes are enforced.
+- **Forgot MPIN, support requests:** both have routes on the live backend; if one is ever missing, the screen says so honestly (Forgot MPIN points to a cashier, support shows the hotline).
 - **Finding accounts:** the backend has no route that lists or searches accounts, so the admin sees the accounts on recent cash slips and can open any other one by its account ID.
 - **Deploying** the frontend on another domain needs the backend's refresh cookie set to `SameSite=None; Secure`, and CORS for that domain.
 

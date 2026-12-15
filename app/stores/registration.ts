@@ -6,6 +6,7 @@ export const useRegistrationStore = defineStore('registration', () => {
   const mobile = ref('') // 10 digits after +63
   const email = ref('')
   const verified = ref(false) // the mobile number passed the one-time code step
+  const verificationToken = ref('') // single-use token from POST /auth/verify-otp (memory only)
   const mpinSet = ref(false) // only a yes/no flag, the MPIN itself is never kept here
   const dailyCap = ref<number | null>(null) // pesos; null = no cap
   const capDecided = ref(false)
@@ -15,13 +16,15 @@ export const useRegistrationStore = defineStore('registration', () => {
     mobile.value = d.mobile
     email.value = d.email
     verified.value = false
+    verificationToken.value = ''
     mpinSet.value = false
     dailyCap.value = null
     capDecided.value = false
   }
 
-  function setVerified() {
+  function setVerified(token = '') {
     verified.value = true
+    verificationToken.value = token
   }
 
   function setMpinSet() {
@@ -38,6 +41,7 @@ export const useRegistrationStore = defineStore('registration', () => {
     mobile.value = ''
     email.value = ''
     verified.value = false
+    verificationToken.value = ''
     mpinSet.value = false
     dailyCap.value = null
     capDecided.value = false
@@ -48,6 +52,7 @@ export const useRegistrationStore = defineStore('registration', () => {
     mobile,
     email,
     verified,
+    verificationToken,
     mpinSet,
     dailyCap,
     capDecided,

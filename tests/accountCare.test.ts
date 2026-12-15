@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createHttpApi, RESET_OFFLINE, SUPPORT_OFFLINE, TOO_MANY, WRONG_OTP } from '~/services/httpApi'
+import { createHttpApi, OTP_EXPIRED, RESET_OFFLINE, SUPPORT_OFFLINE, TOO_MANY, WRONG_OTP } from '~/services/httpApi'
 import { mapCashRequest, mapNotification, mapStanding, mapSupportRequest, statusInMessage, toLocalMinute } from '~/services/mappers'
 import { notificationTarget } from '~/utils/notifications'
 import { formatCountdown } from '~/utils/dates'
@@ -65,37 +65,118 @@ describe('account status', () => {
 })
 
 describe('one-time codes', () => {
-  it('checks the seeded demo code while /auth/verify-otp is missing, and locks after 3 wrong codes', async () => {
-    const { api, server } = backend()
-    expect(await api.verifyOtp('9171234567', '123456', 'register')).toEqual({ ok: true, token: undefined })
-    expect(server.sent.at(-1)!.body).toEqual({ phone_number: '+639171234567', code: '123456', purpose: 'register' })
-    expect(await api.verifyOtp('9171234567', '000000', 'register')).toEqual({ ok: false, message: WRONG_OTP })
-    expect(await api.verifyOtp('9171234567', '000001', 'register')).toEqual({ ok: false, message: WRONG_OTP })
-    expect(await api.verifyOtp('9171234567', '000002', 'register')).toMatchObject({ ok: false, message: TOO_MANY, retryAfterSeconds: 30 })
-    const calls = server.sent.length
-    expect(await api.verifyOtp('9171234567', '123456', 'register')).toMatchObject({ ok: false, retryAfterSeconds: 30 })
-    expect(server.sent.length).toBe(calls) // no request while locked
-    vi.advanceTimersByTime(30_000)
-    expect((await api.verifyOtp('9171234567', '123456', 'register')).ok).toBe(true)
+  it('requests a code via POST /auth/send-otp and honors 429 cooldown Retry-After', async () => {
+    const { api, server } = backend((req) => {
+      if (req.path === '/auth/send-otp') {
+        if (server.sent.filter(s => s.path === '/auth/send-otp').length === 1) {
+          return { body: wrap({ sent: true, cooldown_seconds: 30, expires_in_seconds: 300, dev_code: '482913' }) }
+        }
+        return { status: 429, headers: { 'Retry-After': '25' }, body: problem(429, 'Please wait 25 seconds.') }
+      }
+      return undefined
+    })
+    expect(await api.sendOtp('9171234567', 'register')).toEqual({ ok: true, cooldownSeconds: 30, expiresInSeconds: 300, devCode: '482913' })
+    expect(server.sent.at(-1)!.body).toEqual({ phone_number: '+639171234567', purpose: 'register' })
+    expect(await api.sendOtp('9171234567', 'register')).toMatchObject({ ok: false, retryAfterSeconds: 25 })
   })
-  it('uses the server answer (and its token) once the route exists', async () => {
+  it('treats a missing /auth/send-otp route as "no SMS yet", not as an error', async () => {
+    const { api } = backend()
+    expect(await api.sendOtp('9171234567', 'forgot_mpin')).toEqual({ ok: true, cooldownSeconds: 30, expiresInSeconds: 300, noSms: true })
+  })
+  it('tells a number that is already registered to log in instead', async () => {
+    const { api } = backend(req => (req.path === '/auth/send-otp' ? { status: 409, body: problem(409, 'Phone number already registered') } : undefined))
+    expect(await api.sendOtp('9171234567', 'register')).toMatchObject({ ok: false, message: expect.stringContaining('already registered') })
+  })
+  it('verifies strictly on the server (no demo fallback), locks on 429, and returns verification_token', async () => {
     const { api } = backend((req) => {
       if (req.path === '/auth/verify-otp') {
-        return req.body?.code === '654321' ? { body: wrap({ verified: true, verification_token: 'vt-1' }) } : { status: 400, body: problem(400, 'Invalid code') }
+        if (req.body?.code === '654321') return { body: wrap({ verified: true, verification_token: 'vt-1' }) }
+        if (req.body?.code === '999999') return { status: 429, headers: { 'Retry-After': '30' }, body: problem(429, 'Too many attempts.') }
+        return { status: 400, body: problem(400, 'Invalid verification code.') }
       }
       return undefined
     })
     expect(await api.verifyOtp('9171234567', '123456', 'forgot_mpin')).toEqual({ ok: false, message: WRONG_OTP })
     expect(await api.verifyOtp('9171234567', '654321', 'forgot_mpin')).toEqual({ ok: true, token: 'vt-1' })
+    expect(await api.verifyOtp('9171234567', '999999', 'forgot_mpin')).toMatchObject({ ok: false, message: TOO_MANY, retryAfterSeconds: 30 })
+  })
+  it('never accepts a code on its own when /auth/verify-otp is missing', async () => {
+    const { api } = backend()
+    expect((await api.verifyOtp('9171234567', '123456', 'register')).ok).toBe(false)
+  })
+  it('locks after 3 wrong codes and sends nothing while locked', async () => {
+    const { api, server } = backend(req => (req.path === '/auth/verify-otp' ? { status: 400, body: problem(400, 'Invalid verification code.') } : undefined))
+    await api.verifyOtp('9171234567', '000000', 'register')
+    await api.verifyOtp('9171234567', '000001', 'register')
+    expect(await api.verifyOtp('9171234567', '000002', 'register')).toMatchObject({ ok: false, message: TOO_MANY, retryAfterSeconds: 30 })
+    const calls = server.sent.length
+    expect(await api.verifyOtp('9171234567', '000003', 'register')).toMatchObject({ ok: false, retryAfterSeconds: 30 })
+    expect(server.sent.length).toBe(calls)
+  })
+  it('says the code expired, without counting it as a wrong try', async () => {
+    const { api } = backend(req => (req.path === '/auth/verify-otp' ? { status: 400, body: problem(400, 'Verification code expired or not requested.') } : undefined))
+    for (let i = 0; i < 4; i++) expect(await api.verifyOtp('9171234567', '111111', 'register')).toEqual({ ok: false, message: OTP_EXPIRED })
   })
   it('says honestly when the MPIN reset route is missing', async () => {
     const { api } = backend()
-    expect(await api.resetMpin({ mobile: '9171234567', code: '123456', newMpin: '2580' })).toEqual({ ok: false, message: RESET_OFFLINE })
+    expect(await api.resetMpin({ mobile: '9171234567', code: '482913', newMpin: '2580' })).toEqual({ ok: false, message: RESET_OFFLINE })
   })
   it('sends the reset with the code and token', async () => {
     const { api, server } = backend(req => (req.path === '/auth/reset-mpin' ? { body: wrap({ ok: true }) } : undefined))
-    expect(await api.resetMpin({ mobile: '9171234567', code: '123456', token: 'vt-1', newMpin: '2580' })).toEqual({ ok: true })
-    expect(server.sent.at(-1)!.body).toEqual({ phone_number: '+639171234567', code: '123456', verification_token: 'vt-1', new_mpin: '2580' })
+    expect(await api.resetMpin({ mobile: '9171234567', code: '482913', token: 'vt-1', newMpin: '2580' })).toEqual({ ok: true })
+    expect(server.sent.at(-1)!.body).toEqual({ phone_number: '+639171234567', code: '482913', verification_token: 'vt-1', new_mpin: '2580' })
+  })
+})
+
+describe('verification token on sign-up and cash-out', () => {
+  it('sends verification_token with the sign-up request', async () => {
+    const { api, server } = backend(req => (req.path === '/auth/register' ? { status: 201, body: wrap({ id: 'u1' }, 201) } : undefined))
+    await api.register({ fullName: 'Ana Santos', mobile: '9171234567', email: '', mpin: '1357', verificationToken: 'vt-9' })
+    const sent = server.sent.find(s => s.path === '/auth/register')!
+    expect(sent.body).toEqual({ full_name: 'Ana Santos', phone_number: '+639171234567', mpin: '1357', verification_token: 'vt-9' })
+  })
+  it('retries sign-up once without the token when a strict server refuses that field', async () => {
+    const { api, server } = backend((req) => {
+      if (req.path !== '/auth/register') return undefined
+      return req.body && 'verification_token' in req.body
+        ? { status: 400, body: problem(400, 'property verification_token should not exist') }
+        : { status: 201, body: wrap({ id: 'u1' }, 201) }
+    })
+    expect((await api.register({ fullName: 'Ana Santos', mobile: '9171234567', email: '', mpin: '1357', verificationToken: 'vt-9' })).ok).toBe(true)
+    const tries = server.sent.filter(s => s.path === '/auth/register')
+    expect(tries).toHaveLength(2)
+    expect(tries[1]!.body).not.toHaveProperty('verification_token')
+  })
+  it('does not retry a different 400', async () => {
+    const { api, server } = backend(req => (req.path === '/auth/register' ? { status: 400, body: problem(400, 'mpin is too short') } : undefined))
+    expect((await api.register({ fullName: 'Ana Santos', mobile: '9171234567', email: '', mpin: '1357', verificationToken: 'vt-9' })).ok).toBe(false)
+    expect(server.sent.filter(s => s.path === '/auth/register')).toHaveLength(1)
+  })
+  it('forwards the token on cash-out slips and bank transfers (once, same idempotency key on retry)', async () => {
+    const { api, server } = backend((req) => {
+      if (req.method !== 'POST') return undefined
+      if (req.path === '/cash-requests') return { status: 201, body: wrap({ id: 's1', reference_code: 'PKO123456' }, 201) }
+      if (req.path === '/external-transfers') {
+        return req.body && 'verification_token' in req.body
+          ? { status: 400, body: problem(400, 'property verification_token should not exist') }
+          : { status: 201, body: wrap({ id: 't1', reference_code: 'EXT777' }, 201) }
+      }
+      return undefined
+    })
+    expect(await api.requestCashOut({ sourceId: 'main', amount: 300, verificationToken: 'vt-2' })).toEqual({ ok: true, reference: 'PKO123456' })
+    expect(server.sent.find(s => s.path === '/cash-requests')!.body).toMatchObject({ type: 'cash_out', amount: 300, verification_token: 'vt-2' })
+    const bank = { bankId: 'b1', accountNo: '001234567890', accountName: 'Pedro Penduko' }
+    expect(await api.requestCashOut({ sourceId: 'main', amount: 300, verificationToken: 'vt-2', bank })).toEqual({ ok: true, reference: 'EXT777' })
+    const tries = server.sent.filter(s => s.path === '/external-transfers')
+    expect(tries).toHaveLength(2)
+    expect(tries[1]!.body).not.toHaveProperty('verification_token')
+    expect(tries[1]!.body!.idempotency_key).toBe(tries[0]!.body!.idempotency_key)
+  })
+  it('calls POST /auth/logout and still forgets the session when it fails', async () => {
+    const { api, server } = backend(req => (req.path === '/auth/logout' ? { status: 200, body: wrap({}) } : undefined))
+    await api.logout()
+    expect(server.sent.at(-1)).toMatchObject({ method: 'POST', path: '/auth/logout' })
+    expect(await api.getSession()).toBeNull()
   })
 })
 

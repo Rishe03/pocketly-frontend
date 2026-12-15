@@ -35,7 +35,8 @@ async function onComplete(pin: string) {
       fullName: registration.fullName,
       mobile: registration.mobile,
       email: registration.email,
-      mpin: pin
+      mpin: pin,
+      verificationToken: registration.verificationToken || undefined
     })
     if (!result.ok && result.message === NETWORK_MESSAGE) {
       // Nothing was created: they can try the confirmation again

@@ -39,17 +39,21 @@ export interface CashOutInput {
   sourceId: string // 'main' or a pocket id (cashier only)
   amount: number
   mpin?: string // needed when "Ask for MPIN" is on
+  verificationToken?: string // single-use OTP token from /auth/verify-otp (purpose: 'cash_out')
   bank?: { bankId: string, accountNo: string, accountName: string }
 }
 export interface TransferInput { accountNumber: string, amount: number, note?: string, mpin?: string }
-export interface RegisterInput { fullName: string, mobile: string, email: string, mpin: string }
+export interface RegisterInput { fullName: string, mobile: string, email: string, mpin: string, verificationToken?: string }
 export interface ProfileChanges { name?: string, email?: string }
 export interface BankInput { name: string, code: string, fee: number, active: boolean }
 export interface BankChanges { name?: string, fee?: number, active?: boolean }
 export interface SupportInput { kind: 'close_account' | 'general', topic: SupportTopic, reference?: string, message: string }
 // unavailable: the server has no support-request route yet, so the app shows the hotline instead
 export type SupportResult = { ok: true, request: SupportRequest } | { ok: false, message: string, unavailable?: boolean }
-// A passed code may come with a short-lived token the next step sends back (e.g. Forgot MPIN)
+// Requesting a fresh 6-digit OTP from the server (devCode is only present in non-SMS dev/staging mode).
+// noSms: the server has no send-otp route yet, so nothing was sent and the app says so.
+export type SendOtpResult = { ok: true, cooldownSeconds: number, expiresInSeconds: number, devCode?: string, noSms?: boolean } | LockableFailure
+// A passed code comes back with a short-lived single-use verification token for the next step
 export type OtpResult = { ok: true, token?: string } | LockableFailure
 export interface ResetMpinInput { mobile: string, code: string, token?: string, newMpin: string }
 
@@ -60,7 +64,8 @@ export interface PocketlyApi {
   logout(): Promise<void>
   register(input: RegisterInput): Promise<RegisterResult> // creates the account, then logs in
   changeMpin(currentMpin: string, newMpin: string): Promise<MpinActionResult>
-  // One-time codes (seeded demo: no SMS is sent yet). 3 wrong codes -> 30 s wait.
+  // Server-backed one-time codes (send -> verify -> single-use verification_token). 3 wrong codes -> 30 s wait.
+  sendOtp(mobile: string, purpose: OtpPurpose): Promise<SendOtpResult>
   verifyOtp(mobile: string, code: string, purpose: OtpPurpose): Promise<OtpResult>
   resetMpin(input: ResetMpinInput): Promise<ActionResult> // Forgot MPIN, after verifyOtp
 

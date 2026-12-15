@@ -110,7 +110,7 @@ async function resolve() {
         <label
           v-for="f in FILTERS"
           :key="f.value"
-          class="cursor-pointer rounded-full px-3.5 py-1.5 text-[11px] font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-700"
+          class="cursor-pointer rounded-full px-3.5 py-1.5 text-[11px] font-bold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700"
           :class="filter === f.value ? 'bg-brand-900 text-white' : 'bg-[#dde7f2] text-[#123a63]'"
         >
           <input

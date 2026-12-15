@@ -35,7 +35,7 @@ const rows = computed(() => [
   { label: 'Total', value: formatPesoExact(roundPeso(draft.value.amount + fee.value)) }
 ])
 
-// The MPIN (when asked for) goes to the server inside the cash-out request itself
+// The MPIN (when asked for) and the single-use OTP token go to the server inside the cash-out request itself
 async function submit(mpin?: string) {
   busy.value = true
   const d = draft.value
@@ -43,6 +43,7 @@ async function submit(mpin?: string) {
     sourceId: d.sourceId,
     amount: d.amount,
     mpin,
+    verificationToken: d.otpToken || undefined,
     bank: d.bankId ? { bankId: d.bankId, accountNo: d.accountNo, accountName: d.accountName } : undefined
   }))
   if (!result) {

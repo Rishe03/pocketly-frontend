@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 
-// Cash-out and bank transfer, step 3 of 4: a one-time code before the money can leave
-// (seeded demo code for now). Confirm (step 4) will not open until this passes.
+// Cash-out and bank transfer, step 3 of 4: verify a server-issued 6-digit OTP before money leaves.
+// Confirm (step 4) will not open until this passes.
 definePageMeta({
   layout: 'focus',
   middleware: () => {
@@ -15,8 +15,9 @@ useHead({ title: 'Cash-out · Code' })
 const auth = useAuthStore()
 const { draft, title, fee } = useCashOutMode()
 
-async function onVerified() {
+async function onVerified(token: string | undefined) {
   draft.value.otpVerified = true
+  draft.value.otpToken = token ?? ''
   await navigateTo('/cash-out/confirm')
 }
 </script>

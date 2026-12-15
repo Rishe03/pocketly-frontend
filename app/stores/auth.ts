@@ -74,7 +74,8 @@ export const useAuthStore = defineStore('auth', () => {
   // Change MPIN on Settings: the current MPIN is checked by the server in the same request
   const changeMpin = (currentMpin: string, newMpin: string) => guard(() => api.changeMpin(currentMpin, newMpin))
 
-  // One-time codes (seeded demo code for now) and the Forgot MPIN reset that follows one
+  // Server-backed one-time codes (send, verify) and the Forgot MPIN reset that follows one
+  const sendOtp = (mobile: string, purpose: OtpPurpose) => guard(() => api.sendOtp(mobile, purpose))
   const verifyOtp = (mobile: string, code: string, purpose: OtpPurpose) => guard(() => api.verifyOtp(mobile, code, purpose))
   const resetMpin = (input: ResetMpinInput) => guard(() => api.resetMpin(input))
 
@@ -107,5 +108,5 @@ export const useAuthStore = defineStore('auth', () => {
     await navigateTo(reason ? { path: '/login', query: { reason } } : '/login')
   }
 
-  return { user, lastMobile, isLoggedIn, role, sessionChecked, ensureSession, login, register, changeMpin, startSession, setName, clear, logout, verifyOtp, resetMpin }
+  return { user, lastMobile, isLoggedIn, role, sessionChecked, ensureSession, login, register, changeMpin, startSession, setName, clear, logout, sendOtp, verifyOtp, resetMpin }
 })
