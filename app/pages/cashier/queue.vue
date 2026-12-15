@@ -28,6 +28,17 @@ const filters = [
 
 const slips = computed(() => cashier.queue.filter(s => filter.value === 'all' || s.type === filter.value))
 const count = (type: 'all' | CashierSlip['type']) => cashier.queue.filter(s => type === 'all' || s.type === type).length
+
+// Expired slips cannot be processed, so the cashier can clear them from the list (with Undo)
+const justCleared = ref<string[]>([])
+function clearExpired() {
+  justCleared.value = cashier.clearExpired()
+}
+function undoClear() {
+  cashier.restore(justCleared.value)
+  justCleared.value = []
+}
+const plural = (n: number) => `${n} expired ${n === 1 ? 'slip' : 'slips'}`
 </script>
 
 <template>
@@ -66,7 +77,7 @@ const count = (type: 'all' | CashierSlip['type']) => cashier.queue.filter(s => t
         <label
           v-for="f in filters"
           :key="f.value"
-          class="flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[11px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#153a6e]"
+          class="flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[11px] font-semibold has-focus-visible:outline-2s-[:focus-visible]:outline-offset-2 has-focus-visible:outline-brand-700"
           :class="filter === f.value ? 'bg-brand-700 text-white' : 'bg-white text-[#123a63]'"
         >
           <input
@@ -84,6 +95,44 @@ const count = (type: 'all' | CashierSlip['type']) => cashier.queue.filter(s => t
         </label>
       </div>
     </fieldset>
+
+    <div
+      v-if="cashier.expiredInQueue.length || justCleared.length"
+      class="mt-3 flex items-center gap-2.5 rounded-[12px] bg-white px-3.5 py-2.5 text-[11px] text-[#4a5b73]"
+    >
+      <p
+        class="min-w-0 flex-1"
+        role="status"
+      >
+        <template v-if="justCleared.length">
+          Cleared {{ plural(justCleared.length) }} from this list.
+        </template>
+        <template v-else>
+          {{ plural(cashier.expiredInQueue.length) }} can no longer be processed.
+        </template>
+      </p>
+      <button
+        v-if="justCleared.length"
+        type="button"
+        class="h-8 shrink-0 rounded-full px-3 font-bold text-[#123a63] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        @click="undoClear"
+      >
+        Undo
+      </button>
+      <button
+        v-else
+        type="button"
+        class="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#fdecea] px-3 font-bold text-[#7a1a12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        @click="clearExpired"
+      >
+        <UIcon
+          name="i-lucide-trash-2"
+          class="size-3.5"
+          aria-hidden="true"
+        />
+        Clear expired
+      </button>
+    </div>
 
     <p
       v-if="error"

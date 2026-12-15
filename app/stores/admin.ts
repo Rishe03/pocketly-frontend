@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/services'
 import { ApiError, NETWORK_MESSAGE, type BankChanges, type BankInput } from '~/services/api'
-import type { AccountStatus, AdminAccount, AuditEntry, AuditFilter, Bank } from '~/types/models'
+import type { AccountStatus, AdminAccount, AuditEntry, AuditFilter, Bank, SupportRequest, SupportStatus } from '~/types/models'
 
 type Failure = { ok: false, message: string }
 
@@ -26,6 +26,19 @@ export function bankError(input: { name: string, code?: string, fee: number | nu
 }
 
 export const statusLabel = (s: AccountStatus) => ({ active: 'Active', frozen: 'Frozen', closed: 'Closed' })[s]
+export const RESOLUTION_MAX = 280
+
+// Accounts named on support requests, added to the ones from cash slips (slips win: they are newer facts)
+export function mergeAccounts(fromSlips: AdminAccount[], requests: SupportRequest[]): AdminAccount[] {
+  const seen = new Set(fromSlips.map(a => a.id))
+  const extra: AdminAccount[] = []
+  for (const r of requests) {
+    if (!r.accountId || seen.has(r.accountId)) continue
+    seen.add(r.accountId)
+    extra.push({ id: r.accountId, accountNumber: r.accountNumber, customerName: r.customerName })
+  }
+  return [...fromSlips, ...extra]
+}
 
 // Admin tools: account status, partner banks and the audit log.
 // Only admins reach these screens (middleware/auth.global.ts); the server checks the role again.
@@ -40,6 +53,9 @@ export const useAdminStore = defineStore('admin', () => {
   const auditHasMore = ref(false)
   const auditTotal = ref<number | undefined>(undefined)
   const auditLoaded = ref(false)
+  const support = ref<SupportRequest[]>([])
+  const supportLoaded = ref(false)
+  const pendingSupport = computed(() => support.value.filter(r => r.status === 'pending').length)
 
   // A lost session goes back to Log in; other call failures become a message
   async function guard<T>(run: () => Promise<T>): Promise<T | Failure> {
@@ -58,7 +74,11 @@ export const useAdminStore = defineStore('admin', () => {
   // ---- Accounts ----
   async function loadAccounts() {
     return guard(async () => {
-      const found = await api.listKnownAccounts()
+      const [slips, requests] = await Promise.all([
+        api.listKnownAccounts(),
+        api.listSupportRequests().catch(() => support.value) // no support routes yet: slips alone
+      ])
+      const found = mergeAccounts(slips, requests)
       // Keep statuses changed on this device when the slips do not carry one
       const known = new Map(accounts.value.map(a => [a.id, a]))
       accounts.value = found.map(a => ({ ...a, status: a.status ?? known.get(a.id)?.status }))
@@ -119,6 +139,25 @@ export const useAdminStore = defineStore('admin', () => {
     })
   }
 
+  // ---- Support requests ----
+  async function loadSupport(status?: SupportStatus) {
+    return guard(async () => {
+      support.value = await api.listSupportRequests(status)
+      supportLoaded.value = true
+      return { ok: true as const }
+    })
+  }
+
+  async function resolveSupport(id: string, note?: string) {
+    const result = await guard(() => api.resolveSupportRequest(id, note?.trim().slice(0, RESOLUTION_MAX)))
+    if (result.ok) {
+      support.value = support.value.map(r => (r.id === id
+        ? { ...r, status: 'resolved' as const, resolvedAt: nowISO(), resolutionNote: note?.trim() || r.resolutionNote }
+        : r))
+    }
+    return result
+  }
+
   function clear() {
     accounts.value = []
     accountsLoaded.value = false
@@ -129,10 +168,13 @@ export const useAdminStore = defineStore('admin', () => {
     auditHasMore.value = false
     auditTotal.value = undefined
     auditLoaded.value = false
+    support.value = []
+    supportLoaded.value = false
   }
 
   return {
     accounts, accountsLoaded, banks, banksLoaded, audit, auditPage, auditHasMore, auditTotal, auditLoaded,
-    loadAccounts, setStatus, loadBanks, addBank, changeBank, loadAudit, clear
+    support, supportLoaded, pendingSupport,
+    loadAccounts, setStatus, loadBanks, addBank, changeBank, loadAudit, loadSupport, resolveSupport, clear
   }
 })

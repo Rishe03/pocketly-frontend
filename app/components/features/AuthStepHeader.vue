@@ -32,7 +32,7 @@ withDefaults(
     </div>
 
     <div
-      class="ml-12 mt-px flex gap-1.5"
+      class="ml-12 mr-7.75 mt-px flex gap-1.5"
       role="progressbar"
       :aria-label="`Step ${step} of ${total}`"
       aria-valuemin="1"
@@ -42,7 +42,7 @@ withDefaults(
       <span
         v-for="n in step"
         :key="n"
-        class="h-1.25 w-14 rounded-[5px] bg-brand-900"
+        class="h-1.25 w-14 min-w-0 rounded-[5px] bg-brand-900"
       />
     </div>
   </header>

@@ -10,7 +10,7 @@ const closeOpen = ref(false)
 const rows = computed(() => [
   { icon: 'i-lucide-user', title: 'Personal Information', text: 'Name, email, mobile, number', to: '/settings/personal' },
   { icon: 'i-lucide-lock', title: 'Change MPIN', text: 'Needs your current MPIN', to: '/settings/change-mpin' },
-  { icon: 'i-lucide-lock-keyhole', title: 'Forgot MPIN', text: 'Reset in person with your ID', to: '/forgot-mpin' },
+  { icon: 'i-lucide-lock-keyhole', title: 'Forgot MPIN', text: 'Reset with a one-time code', to: '/forgot-mpin' },
   { icon: 'i-lucide-landmark', title: 'Linked Accounts', text: 'Partner banks for transfer', to: '/settings/linked-accounts' },
   { icon: 'i-lucide-bell', title: 'Notifications', text: 'Alerts and reminders', to: '/notifications' }
 ])

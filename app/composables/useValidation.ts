@@ -45,3 +45,7 @@ export const useValidation = () => {
     isValidEmail
   }
 }
+
+// Shown, never enforced: an easy MPIN is the customer's own choice, so they are told once and
+// may keep it by entering it again.
+export const WEAK_MPIN_NOTE = 'This MPIN is easy to guess. You can still use it: enter it again to confirm, or choose another.'

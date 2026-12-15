@@ -1,20 +1,34 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 import { useCashierStore } from '~/stores/cashier'
+import { useAdminStore } from '~/stores/admin'
 
 // The admin's home after logging in: the admin tools, then the cashier tools admins can use too.
 definePageMeta({ layout: 'staff' })
 
 const auth = useAuthStore()
 const cashier = useCashierStore()
+const admin = useAdminStore()
 const queueError = ref('')
+const supportError = ref('')
 
 onMounted(async () => {
-  const result = await cashier.loadQueue()
-  if (!result.ok) queueError.value = result.message
+  const [queue, support] = await Promise.all([cashier.loadQueue(), admin.loadSupport()])
+  if (!queue.ok) queueError.value = queue.message
+  if (!support.ok) supportError.value = support.message
 })
 
-const adminTools = [
+const adminTools = computed(() => [
+  {
+    to: '/admin/support',
+    icon: 'i-lucide-life-buoy',
+    title: 'Support requests',
+    text: !supportError.value && admin.supportLoaded
+      ? admin.pendingSupport
+        ? `${admin.pendingSupport} ${admin.pendingSupport === 1 ? 'request is' : 'requests are'} waiting, including account closures.`
+        : 'No requests are waiting.'
+      : 'Customer messages and requests to close an account.'
+  },
   {
     to: '/admin/accounts',
     icon: 'i-lucide-users',
@@ -33,7 +47,7 @@ const adminTools = [
     title: 'Audit log',
     text: 'Logins, lockouts, account changes and other security events.'
   }
-]
+])
 
 const cashierTools = computed(() => [
   {
@@ -53,7 +67,7 @@ const cashierTools = computed(() => [
 ])
 
 const sections = computed(() => [
-  { id: 'admin-tools', title: 'Admin tools', tools: adminTools },
+  { id: 'admin-tools', title: 'Admin tools', tools: adminTools.value },
   { id: 'cashier-tools', title: 'Cashier tools', tools: cashierTools.value }
 ])
 </script>

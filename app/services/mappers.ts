@@ -1,4 +1,7 @@
-import type { AccountStatus, AdminAccount, AppNotification, AuditEntry, Bank, CashierSlip, Pocket, PocketActivity, SessionUser, Transaction, UserRole } from '~/types/models'
+import type {
+  AccountStanding, AccountStatus, AdminAccount, AppNotification, AuditEntry, Bank, CashierSlip, NotificationKind, Pocket, PocketActivity,
+  SessionUser, SupportRequest, SupportTopic, Transaction, UserRole
+} from '~/types/models'
 import { shortName } from '~/utils/names'
 import { CAP_MAX } from '~/utils/limits'
 import { roleOfRow, toRole } from '~/utils/roles'
@@ -102,27 +105,71 @@ export function mapBank(row: Row): Bank {
   }
 }
 
+// Facts the server may attach to a notification: top-level, or inside metadata / data
+// Slip reference codes as the server makes them (PKT and 9 letters or digits)
+const SLIP_CODE = /\bPKT[A-Z0-9]{6,17}\b/
+
+function notificationFacts(row: Row): Row {
+  const inner = [row.metadata, row.meta, row.data, row.payload].find(isRow) ?? {}
+  return { ...inner, ...row }
+}
+
+function notificationKind(type: string, text: string): NotificationKind {
+  if (/support|ticket|request_resolved/.test(type)) return 'support'
+  if (/account|frozen|closed|unfrozen|reactivat|status/.test(type)) return 'account'
+  if (/cap|spend|budget/.test(type)) return 'spending'
+  if (/goal|pocket/.test(type)) return 'goal'
+  if (/cash|slip/.test(type)) return 'slip'
+  if (/transfer|received|sent/.test(type)) return 'transfer'
+  // No type: guess from the words
+  if (/support request|ticket/i.test(text)) return 'support'
+  if (/account (is|was|has been) (frozen|closed|reactivated|active)/i.test(text)) return 'account'
+  if (/daily cap|spending/i.test(text)) return 'spending'
+  if (/\bgoals?\b|\bpockets?\b/i.test(text)) return 'goal' // not "Pocketly"
+  if (/cash-?in|cash-?out|slip/i.test(text)) return 'slip'
+  return 'other'
+}
+
 export function mapNotification(row: Row): AppNotification {
-  const type = str(row.type).toLowerCase()
-  const isPocket = /pocket|goal/.test(type)
+  const r = notificationFacts(row)
+  const type = str(r.type ?? r.kind ?? r.category).toLowerCase()
+  const body = str(r.message ?? r.body)
+  const kind = notificationKind(type, `${str(r.title)} ${body}`)
   const humanized = type.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
   const TITLES: Record<string, string> = {
     cap_warning: 'Almost at your daily cap',
     cap_reached: 'Daily cap reached',
+    spending_alert: 'You are spending faster than you save',
     goal_hit: 'Goal reached',
     pocket_goal_hit: 'Goal reached',
+    goal_progress: 'Goal progress',
     transfer_received: 'You received money',
     transfer_in: 'You received money',
-    cash_in: 'Cash-in received'
+    cash_in: 'Cash-in received',
+    account_frozen: 'Your account is frozen',
+    account_closed: 'Your account is closed',
+    account_active: 'Your account is active again',
+    support_resolved: 'Support request resolved',
+    support_request_resolved: 'Support request resolved'
   }
+  // The slip code, from the row or else from the words ("Your cash-in PKT9X2K4M8P1 expired")
+  const reference = opt(r.reference_code ?? r.referenceCode ?? r.reference ?? r.slip_reference)
+    ?? `${str(r.title)} ${body}`.match(SLIP_CODE)?.[0]
+  const slipText = `${type} ${body}`.toLowerCase()
+  const slipType = /cash_?-?out/.test(slipText) ? 'cash-out' : /cash_?-?in/.test(slipText) ? 'cash-in' : undefined
+  const failed = /cap_reached|block|reject|fail|frozen|closed|expired/.test(type)
   return {
-    id: str(row.id),
-    group: isPocket ? 'pockets' : 'money',
-    icon: /cap|block|reject|fail/.test(type) ? 'blocked' : isPocket ? 'goal' : 'received',
-    title: str(row.title) || TITLES[type] || humanized || 'Pocketly',
-    body: str(row.message ?? row.body),
-    at: toLocalMinute(row.created_at),
-    read: Boolean(row.is_read)
+    id: str(r.id),
+    group: kind === 'goal' ? 'pockets' : kind === 'account' || kind === 'support' ? 'account' : 'money',
+    kind,
+    icon: kind === 'account' ? 'account' : kind === 'support' ? 'support' : failed || kind === 'spending' ? 'blocked' : kind === 'goal' ? 'goal' : 'received',
+    title: str(r.title) || TITLES[type] || humanized || 'Pocketly',
+    body,
+    at: toLocalMinute(r.created_at ?? r.createdAt),
+    read: Boolean(r.is_read ?? r.read),
+    reference,
+    slipType: reference || kind === 'slip' ? slipType : undefined,
+    pocketId: opt(r.pocket_id ?? r.pocketId)
   }
 }
 
@@ -200,11 +247,14 @@ export function mapCashRequest(row: Row, ctx: MapContext): Transaction {
   const isIn = str(row.type).toLowerCase() === 'cash_in'
   const pocketId = opt(row.pocket_id)
   const pocketName = pocketId ? ctx.pocketName(pocketId) : undefined
+  // The server can leave a slip "pending" after its 24 hours; no cashier can take it then
+  const status = mapStatus(row.status, 'pending')
+  const end = row.expires_at ? new Date(str(row.expires_at)).getTime() : Number.NaN
   const base = {
     id: str(row.id),
     slip: true,
     amount: num(row.amount),
-    status: mapStatus(row.status, 'pending'),
+    status: status === 'pending' && end <= Date.now() ? 'expired' as const : status,
     at: toLocalMinute(row.created_at),
     expiresAt: row.expires_at ? toLocalMinute(row.expires_at) : undefined,
     reference: str(row.reference_code)
@@ -294,6 +344,7 @@ export function mapAccount(row: Row) {
   const cap = row.daily_cap === null || row.daily_cap === undefined ? null : num(row.daily_cap)
   return {
     accountNumber: str(row.account_number),
+    ...mapStanding(row),
     balance: num(row.balance),
     dailyCap: cap === null || cap >= NO_CAP ? null : cap,
     spentToday: num(row.spent_today),
@@ -393,4 +444,52 @@ export function pageInfo(body: unknown, page: number, limit: number, count: numb
   if (Number.isFinite(pages) && pages > 0) return { hasMore: page < pages, total: Number.isFinite(total) ? total : undefined }
   if (Number.isFinite(total) && total >= 0) return { hasMore: page * limit < total, total }
   return { hasMore: count >= limit }
+}
+
+// ---- Account status ----
+// Where a freeze ends, if the server says: frozen_until / status_until / unfreeze_at
+export function mapStanding(row: Row, fallback?: Row): AccountStanding {
+  const inner = isRow(row.account) ? row.account : {}
+  const status = toAccountStatus(row.status ?? row.account_status ?? inner.status)
+    ?? toAccountStatus(fallback?.account_status ?? (isRow(fallback?.account) ? fallback.account.status : undefined))
+    ?? 'active'
+  const until = row.frozen_until ?? row.status_until ?? row.unfreeze_at ?? inner.frozen_until ?? fallback?.frozen_until
+  return { status, frozenUntil: status === 'frozen' && until ? toLocalMinute(until) || null : null }
+}
+
+// A refusal that names the account's status ("Account is frozen")
+export function statusInMessage(text: string): AccountStatus | undefined {
+  const m = /account (?:is |has been |was )?(frozen|closed)/i.exec(text) ?? /\b(frozen|closed) account/i.exec(text)
+  return m ? toAccountStatus(m[1]) : undefined
+}
+
+// ---- Support requests ----
+const TOPICS: SupportTopic[] = ['cash-in', 'cash-out', 'transfer', 'pockets', 'account', 'other']
+export function toSupportTopic(v: unknown): SupportTopic {
+  const t = str(v).toLowerCase().replace(/_/g, '-')
+  return (TOPICS as string[]).includes(t) ? t as SupportTopic : 'other'
+}
+
+export function mapSupportRequest(row: Row): SupportRequest {
+  const user = isRow(row.user) ? row.user : {}
+  const account = isRow(row.account) ? row.account : {}
+  const kind = /close/.test(str(row.type ?? row.kind).toLowerCase()) ? 'close_account' : 'general'
+  const status = /resolv|closed|done/.test(str(row.status).toLowerCase()) ? 'resolved' : 'pending'
+  const id = str(row.id)
+  return {
+    id,
+    ticket: str(row.ticket_code ?? row.ticket) || id.slice(0, 8).toUpperCase(),
+    kind,
+    topic: kind === 'close_account' ? 'account' : toSupportTopic(row.topic),
+    reference: opt(row.related_reference ?? row.slip_reference),
+    message: str(row.message ?? row.body ?? row.description),
+    status,
+    createdAt: toLocalMinute(row.created_at ?? row.createdAt),
+    resolvedAt: row.resolved_at ? toLocalMinute(row.resolved_at) : undefined,
+    resolutionNote: opt(row.resolution_note ?? row.resolutionNote ?? row.admin_note),
+    customerName: opt(user.full_name ?? row.customer_name ?? row.full_name),
+    mobile: opt(user.phone_number ?? row.phone_number) ? fromE164(user.phone_number ?? row.phone_number) : undefined,
+    accountNumber: opt(account.account_number ?? row.account_number),
+    accountId: opt(account.id ?? row.account_id)
+  }
 }

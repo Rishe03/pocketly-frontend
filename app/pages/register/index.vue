@@ -58,7 +58,7 @@ async function onSubmit() {
     mobile: digitsOnly(mobile.value),
     email: email.value.trim().toLowerCase()
   })
-  await navigateTo('/register/mpin')
+  await navigateTo('/register/verify')
 }
 
 const fieldBase
@@ -74,7 +74,7 @@ const errorCls = 'mt-1.25 pl-0.75 text-[10px] font-medium text-[#b3261e] lg:text
     <FeaturesAuthStepHeader
       title="Create Account"
       :step="1"
-      :total="4"
+      :total="5"
       back-to="/login"
       back-label="Back to log in"
     />

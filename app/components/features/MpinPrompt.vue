@@ -8,9 +8,10 @@ const props = withDefaults(
     heading: string
     sub: string
     message?: string
+    note?: boolean // the message is a note (amber), not an error (red)
     disabled?: boolean
   }>(),
-  { message: '', disabled: false }
+  { message: '', note: false, disabled: false }
 )
 const emit = defineEmits<{ complete: [pin: string] }>()
 
@@ -48,7 +49,8 @@ defineExpose({ reset })
     />
 
     <p
-      class="mt-3 min-h-4 px-7 text-center text-[10px] font-medium text-[#b3261e]"
+      class="mt-3 min-h-4 px-7 text-center text-[10px] font-medium"
+      :class="note ? 'text-[#6b4300]' : 'text-[#b3261e]'"
       aria-live="assertive"
       aria-atomic="true"
     >

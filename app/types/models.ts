@@ -41,14 +41,21 @@ export interface Transaction {
   peerAccount?: string // transfers: the other person's 10-digit account number
 }
 
+// What a notification is about: decides its icon and where tapping it goes
+export type NotificationKind = 'spending' | 'goal' | 'slip' | 'transfer' | 'account' | 'support' | 'other'
+
 export interface AppNotification {
   id: string
-  group: 'money' | 'pockets'
-  icon: 'received' | 'blocked' | 'goal'
+  group: 'money' | 'pockets' | 'account'
+  kind: NotificationKind
+  icon: 'received' | 'blocked' | 'goal' | 'account' | 'support'
   title: string
   body: string
   at: string
   read: boolean
+  reference?: string // a slip's reference code, when the notification is about one
+  slipType?: 'cash-in' | 'cash-out'
+  pocketId?: string // goal notifications
 }
 
 export interface AuditLog {
@@ -61,6 +68,8 @@ export interface AuditLog {
 
 export interface AccountData {
   accountNumber: string // 10 digits, from the server
+  status: AccountStatus // frozen and closed accounts cannot use the app (see /account-status)
+  frozenUntil: string | null // 'YYYY-MM-DDTHH:mm', local time, when a freeze has an end the server shares
   balance: number
   dailyCap: number | null // pesos, null = no cap
   profile: { email: string, requireMpin: boolean }
@@ -130,3 +139,29 @@ export interface AuditEntry {
 }
 export interface AuditPage { entries: AuditEntry[], page: number, hasMore: boolean, total?: number }
 export interface AuditFilter { action?: string, entity?: string, from?: string, to?: string, page?: number }
+
+// ---- Account status (what a customer sees when the account is frozen or closed) ----
+export interface AccountStanding { status: AccountStatus, frozenUntil: string | null }
+
+// ---- Support requests ----
+export type SupportTopic = 'cash-in' | 'cash-out' | 'transfer' | 'pockets' | 'account' | 'other'
+export type SupportStatus = 'pending' | 'resolved'
+export interface SupportRequest {
+  id: string
+  ticket: string // what the customer quotes on the phone, e.g. PKH-1234-5678
+  kind: 'close_account' | 'general'
+  topic: SupportTopic
+  reference?: string // a slip or transfer reference the customer gave
+  message: string
+  status: SupportStatus
+  createdAt: string // 'YYYY-MM-DDTHH:mm', local time
+  resolvedAt?: string
+  resolutionNote?: string // the admin's answer, once resolved
+  customerName?: string // admin view
+  mobile?: string // admin view, 10 digits
+  accountNumber?: string // admin view
+  accountId?: string // admin view: opens the account on /admin/accounts
+}
+
+// ---- One-time codes ----
+export type OtpPurpose = 'register' | 'forgot_mpin' | 'cash_out'

@@ -3,14 +3,15 @@ import {
   type AccountSnapshot, type ActionResult, type CashOutInput, type CreatePocketInput, type CreateResult,
   type LockableFailure, type LoginResult, type MpinActionResult, type MpinReferenceResult, type PocketlyApi,
   type ProcessAction, type ProcessResult, type ProfileChanges, type ReferenceResult, type RegisterInput, type RegisterResult, type TransferInput,
-  type UpdatePocketInput, type BankInput, type BankChanges
+  type UpdatePocketInput, type BankInput, type BankChanges, type OtpResult, type ResetMpinInput, type SupportInput, type SupportResult
 } from '~/services/api'
 import {
   NO_CAP, errorText, friendly, listOf, mapAccount, mapBank, mapCashRequest, mapCashierSlip, mapHistoryRow, mapNotification,
   mapPocket, mapUser, rowOf, str, toE164, tokenExpiry, tokenRole, type MapContext, type Row,
-  accountsFromSlips, mapAuditEntry, pageInfo
+  accountsFromSlips, mapAuditEntry, pageInfo, mapStanding, mapSupportRequest, statusInMessage
 } from '~/services/mappers'
-import type { AccountStatus, AuditFilter, SessionUser } from '~/types/models'
+import type { AccountStanding, AccountStatus, AuditFilter, OtpPurpose, SessionUser, SupportStatus } from '~/types/models'
+import { DEMO_OTP } from '~/utils/otp'
 import { roleOfRow } from '~/utils/roles'
 
 // The real backend (NestJS on Railway, OpenAPI at <apiBase>/docs).
@@ -27,6 +28,10 @@ export const NOT_STAFF = 'Only cashiers and admins can do this. Log in with a st
 export const NOT_ADMIN = 'Only admins can do this. Log in with an admin account.'
 export const ACCOUNT_NOT_FOUND = 'No account has that ID. Check it and try again.'
 export const AUDIT_PAGE_SIZE = 20
+export const WRONG_OTP = 'That code is not right. Check it and try again.'
+export const SUPPORT_OFFLINE = 'Online support requests are not available yet. Call (02) 8888 7625 or email help@pocketly.example.'
+export const RESET_OFFLINE = 'Resetting your MPIN in the app is not available yet. Visit any Pocketly cashier with a valid ID.'
+export const SUPPORT_OFFLINE_ADMIN = 'The server has no support-request routes yet (GET /admin/support-requests). See BACKEND-INTEGRATION.md.'
 export const SLIP_NOT_FOUND = 'No slip has that reference code. Check the code on the customer\'s screen.'
 const MAX_TRIES = 3
 const LOCK_SECONDS = 30
@@ -175,15 +180,18 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
   }
 
   const failure = (reply: Reply, fallback = GENERIC) => ({ ok: false as const, message: friendly(errorText(reply.body), fallback) })
+  // The server has no such route (yet): NestJS answers "Cannot POST /api/…". Other 404s are "not found" answers.
+  const routeMissing = (reply: Reply) =>
+    reply.status === 404 && (!errorText(reply.body) || /^cannot (get|post|patch|put|delete) /i.test(errorText(reply.body)))
 
   // ---- Wrong-try counting: kept in sessionStorage so it holds across reloads in this tab ----
   type Tries = { fails: number, until: number }
-  const locks: { mpin: Tries, login: Record<string, Tries> } = (() => {
+  const locks: { mpin: Tries, otp: Tries, login: Record<string, Tries> } = (() => {
     try {
       const saved = JSON.parse(storage?.getItem(LOCKS_KEY) ?? 'null')
-      if (saved && typeof saved === 'object' && saved.mpin && saved.login) return saved
+      if (saved && typeof saved === 'object' && saved.mpin && saved.login) return { otp: { fails: 0, until: 0 }, ...saved }
     } catch { /* start fresh */ }
-    return { mpin: { fails: 0, until: 0 }, login: {} }
+    return { mpin: { fails: 0, until: 0 }, otp: { fails: 0, until: 0 }, login: {} }
   })()
   const saveLocks = () => {
     try {
@@ -270,6 +278,64 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
     return mapUser(rowOf(await read('/users/me')), tokenRole(accessToken))
   }
 
+  // ---- One-time codes ----
+  // POST /auth/verify-otp checks the code. Until that route exists, the seeded demo code is
+  // checked here instead, so the screens work end to end. Wrong codes count like wrong MPINs.
+  async function verifyOtp(mobile: string, code: string, purpose: OtpPurpose): Promise<OtpResult> {
+    const tries = locks.otp
+    if (lockLeft(tries.until) > 0) return lockedOut(tries.until)
+    const reply = await call('POST', '/auth/verify-otp', {
+      auth: purpose === 'cash_out', // sign-up and Forgot MPIN happen before logging in
+      body: { phone_number: toE164(mobile), code, purpose }
+    })
+    let token: string | undefined
+    let passed: boolean
+    if (routeMissing(reply)) passed = code === DEMO_OTP
+    else if (reply.ok) {
+      const data = rowOf(reply.body)
+      passed = data.valid === undefined && data.verified === undefined ? true : Boolean(data.valid ?? data.verified)
+      token = str(data.verification_token ?? data.otp_token ?? data.token) || undefined
+    } else if (reply.status === 423 || reply.status === 429) {
+      tries.fails = 0
+      tries.until = now() + (reply.retryAfter ?? LOCK_SECONDS) * 1000
+      saveLocks()
+      return lockedOut(tries.until)
+    } else if (reply.status === 400 || reply.status === 401 || reply.status === 422) passed = false
+    else return failure(reply)
+
+    if (passed) {
+      tries.fails = 0
+      tries.until = 0
+      saveLocks()
+      return { ok: true, token }
+    }
+    tries.fails++
+    if (tries.fails >= MAX_TRIES) {
+      tries.fails = 0
+      tries.until = now() + LOCK_SECONDS * 1000
+    }
+    saveLocks()
+    return tries.until > now() ? lockedOut(tries.until) : { ok: false, message: WRONG_OTP }
+  }
+
+  // ---- Account status ----
+  // /accounts/me carries the status; a frozen account may instead be refused with "Account is frozen"
+  async function standing(): Promise<AccountStanding> {
+    const [acct, user] = await Promise.all([call('GET', '/accounts/me'), call('GET', '/users/me')])
+    if (acct.ok) return mapStanding(rowOf(acct.body), user.ok ? rowOf(user.body) : undefined)
+    const named = statusInMessage(errorText(acct.body))
+    if (named) return { status: named, frozenUntil: null }
+    if (user.ok) return mapStanding({}, rowOf(user.body))
+    throw new ApiError('network', NETWORK_MESSAGE)
+  }
+  // Customer reads a frozen account may be refused: an empty list, not a broken Home
+  async function readOrEmpty(path: string, query?: CallOptions['query']): Promise<unknown> {
+    const reply = await call('GET', path, { query })
+    if (reply.status === 403) return []
+    if (!reply.ok) throw new ApiError('network', NETWORK_MESSAGE)
+    return reply.body
+  }
+
   // Slips are cancelled by id; the app knows them by their reference code
   async function cancelSlip(reference: string): Promise<ActionResult> {
     const slip = listOf(await read('/cash-requests', { reference_code: reference }))
@@ -349,17 +415,38 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       )
     },
 
+    verifyOtp,
+
+    async resetMpin(input: ResetMpinInput) {
+      const reply = await call('POST', '/auth/reset-mpin', {
+        auth: false,
+        body: {
+          phone_number: toE164(input.mobile),
+          code: input.code,
+          ...(input.token ? { verification_token: input.token } : {}),
+          new_mpin: input.newMpin
+        }
+      })
+      if (reply.ok) return { ok: true as const }
+      if (routeMissing(reply)) return { ok: false as const, message: RESET_OFFLINE }
+      return failure(reply, 'We could not reset your MPIN. Please try again.')
+    },
+
     // ---- Reads ----
     async getAccount(): Promise<AccountSnapshot> {
-      const [user, acct, pocketRows, historyRows, slipRows, notificationRows, bankRows] = await Promise.all([
+      const [user, acctReply, pocketRows, historyRows, slipRows, notificationRows, bankRows] = await Promise.all([
         read('/users/me').then(rowOf),
-        read('/accounts/me').then(rowOf),
-        read('/pockets').then(listOf),
-        read('/transactions/history', { limit: 100 }).then(listOf),
-        read('/cash-requests', { limit: 100 }).then(listOf),
-        read('/notifications', { limit: 100 }).then(listOf),
-        read('/partner-banks').then(listOf)
+        call('GET', '/accounts/me'),
+        readOrEmpty('/pockets').then(listOf),
+        readOrEmpty('/transactions/history', { limit: 100 }).then(listOf),
+        readOrEmpty('/cash-requests', { limit: 100 }).then(listOf),
+        readOrEmpty('/notifications', { limit: 100 }).then(listOf),
+        readOrEmpty('/partner-banks').then(listOf)
       ])
+      // A frozen or closed account may be refused here: keep what is known and show the status screen
+      const refused = acctReply.ok ? undefined : statusInMessage(errorText(acctReply.body))
+      if (!acctReply.ok && !refused) throw new ApiError('network', NETWORK_MESSAGE)
+      const acct = acctReply.ok ? rowOf(acctReply.body) : { status: refused }
       const ctx: MapContext = {
         pocketName: id => str(pocketRows.find(p => str(p.id) === id)?.name) || undefined,
         bankName: id => str(bankRows.find(b => str(b.id) === id)?.name) || undefined
@@ -369,6 +456,7 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       const account = mapAccount(acct)
       return {
         accountNumber: account.accountNumber,
+        ...mapStanding(acct, user),
         balance: account.balance,
         dailyCap: account.dailyCap,
         spentToday: account.spentToday,
@@ -380,7 +468,13 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       }
     },
 
+    getAccountStatus: standing,
+
+    // Offline banks are listed too (marked offline), so customers can see why a bank is missing.
+    // include_inactive is an admin flag on the server: when a customer is refused it, ask without it.
     async listBanks() {
+      const all = await call('GET', '/partner-banks', { query: { include_inactive: true } })
+      if (all.ok) return listOf(all.body).map(mapBank)
       return listOf(await read('/partner-banks')).map(mapBank)
     },
 
@@ -506,6 +600,31 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       await Promise.all(unread.map(n => call('PATCH', `/notifications/${encodeURIComponent(str(n.id))}/read`)))
     },
 
+    // ---- Support requests ----
+    // POST /support-requests (proposed route, see BACKEND-INTEGRATION.md). No route yet: say so, and
+    // show the hotline. No ticket is made up.
+    async sendSupportRequest(input: SupportInput): Promise<SupportResult> {
+      const reply = await call('POST', '/support-requests', {
+        body: {
+          type: input.kind,
+          topic: input.topic.replace(/-/g, '_'),
+          message: input.message.trim(),
+          ...(input.reference ? { related_reference: input.reference } : {})
+        }
+      })
+      if (reply.ok) return { ok: true, request: mapSupportRequest(rowOf(reply.body)) }
+      if (routeMissing(reply)) return { ok: false, message: SUPPORT_OFFLINE, unavailable: true }
+      if (reply.status === 409) return { ok: false, message: friendly(errorText(reply.body), 'You already have an open request like this one.') }
+      return failure(reply, 'Your request could not be sent. Please try again.')
+    },
+
+    async listMySupportRequests() {
+      const reply = await call('GET', '/support-requests', { query: { limit: 50 } })
+      if (routeMissing(reply) || reply.status === 403) return []
+      if (!reply.ok) throw new ApiError('network', NETWORK_MESSAGE)
+      return listOf(reply.body).map(mapSupportRequest).sort(newestFirst)
+    },
+
     // ---- Cashier counter ----
     async findSlip(reference: string) {
       const code = reference.trim().toUpperCase()
@@ -578,6 +697,24 @@ export function createHttpApi(apiBase: string, deps: HttpDeps = {}): PocketlyApi
       })
       const entries = listOf(body).map(mapAuditEntry)
       return { entries, page, ...pageInfo(body, page, AUDIT_PAGE_SIZE, entries.length) }
+    },
+
+    async listSupportRequests(status?: SupportStatus) {
+      const reply = await call('GET', '/admin/support-requests', { query: { status, limit: 100 } })
+      if (routeMissing(reply)) throw new ApiError('network', SUPPORT_OFFLINE_ADMIN)
+      if (reply.status === 403) throw new ApiError('network', NOT_ADMIN)
+      if (!reply.ok) throw new ApiError('network', NETWORK_MESSAGE)
+      return listOf(reply.body).map(mapSupportRequest).filter(r => !status || r.status === status).sort(newestFirst)
+    },
+
+    async resolveSupportRequest(id: string, note?: string): Promise<ActionResult> {
+      const body: Row = { status: 'resolved' }
+      if (note?.trim()) body.resolution_note = note.trim().slice(0, 280)
+      const reply = await call('PATCH', `/admin/support-requests/${encodeURIComponent(id)}`, { body })
+      if (reply.ok) return { ok: true }
+      if (reply.status === 404 && !routeMissing(reply)) return { ok: false, message: 'That request no longer exists. Refresh the list.' }
+      if (routeMissing(reply)) return { ok: false, message: SUPPORT_OFFLINE_ADMIN }
+      return adminFailure(reply, 'The request could not be marked resolved.')
     }
   }
 }

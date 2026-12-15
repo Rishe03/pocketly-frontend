@@ -7,6 +7,7 @@ definePageMeta({
   middleware: () => {
     const d = useCashOutDraft().value
     if (!d.sourceId || d.amount <= 0) return navigateTo('/cash-out')
+    if (!d.otpVerified) return navigateTo('/cash-out/verify') // the one-time code comes first
   }
 })
 
@@ -72,7 +73,7 @@ const { pin, pressed, addDigit, deleteDigit, reset } = usePinInput({
         back-to="/cash-out/amount"
         back-label="Back to the amount"
       >
-        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 2 of 3</span>
+        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 4 of 4</span>
       </FeaturesScreenHeader>
     </div>
 

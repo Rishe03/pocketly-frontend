@@ -1,6 +1,6 @@
 // Limits
 export const CASH_IN_MIN = 100
-export const CASH_IN_MAX = 50_000
+export const CASH_IN_MAX = 100_000
 export const CASH_OUT_MIN = 100
 export const CASH_OUT_MAX = 50_000
 export const TRANSFER_MIN = 10

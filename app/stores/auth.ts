@@ -2,9 +2,10 @@ import { defineStore } from 'pinia'
 import { useAccountStore } from '~/stores/account'
 import { useCashierStore } from '~/stores/cashier'
 import { useAdminStore } from '~/stores/admin'
+import { useSupportStore } from '~/stores/support'
 import { useApi } from '~/services'
-import { ApiError, NETWORK_MESSAGE, type RegisterInput } from '~/services/api'
-import type { SessionUser } from '~/types/models'
+import { ApiError, NETWORK_MESSAGE, type RegisterInput, type ResetMpinInput } from '~/services/api'
+import type { OtpPurpose, SessionUser } from '~/types/models'
 
 type LoginResult = { ok: true } | { ok: false, message: string, retryAfterSeconds?: number }
 type Failure = { ok: false, message: string }
@@ -73,6 +74,10 @@ export const useAuthStore = defineStore('auth', () => {
   // Change MPIN on Settings: the current MPIN is checked by the server in the same request
   const changeMpin = (currentMpin: string, newMpin: string) => guard(() => api.changeMpin(currentMpin, newMpin))
 
+  // One-time codes (seeded demo code for now) and the Forgot MPIN reset that follows one
+  const verifyOtp = (mobile: string, code: string, purpose: OtpPurpose) => guard(() => api.verifyOtp(mobile, code, purpose))
+  const resetMpin = (input: ResetMpinInput) => guard(() => api.resetMpin(input))
+
   function startSession(newUser: SessionUser) {
     user.value = newUser
     lastMobile.value = newUser.mobile
@@ -89,6 +94,7 @@ export const useAuthStore = defineStore('auth', () => {
     useAccountStore().clear()
     useCashierStore().clear()
     useAdminStore().clear()
+    useSupportStore().clear()
   }
 
   async function logout(reason?: 'idle' | 'expired') {
@@ -101,5 +107,5 @@ export const useAuthStore = defineStore('auth', () => {
     await navigateTo(reason ? { path: '/login', query: { reason } } : '/login')
   }
 
-  return { user, lastMobile, isLoggedIn, role, sessionChecked, ensureSession, login, register, changeMpin, startSession, setName, clear, logout }
+  return { user, lastMobile, isLoggedIn, role, sessionChecked, ensureSession, login, register, changeMpin, startSession, setName, clear, logout, verifyOtp, resetMpin }
 })

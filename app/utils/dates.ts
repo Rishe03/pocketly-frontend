@@ -63,3 +63,18 @@ export const addDaysISO = (iso: string, n: number) => {
 // Whole days from one 'YYYY-MM-DD' to another (positive when `to` is later)
 export const daysBetweenISO = (from: string, to: string) =>
   Math.round((parseISODate(to).getTime() - parseISODate(from).getTime()) / 86_400_000)
+
+// Milliseconds from now until a 'YYYY-MM-DDTHH:mm' local time (negative once it has passed)
+export const msUntil = (iso: string) => parseISODateTime(iso).getTime() - Date.now()
+
+// 2 days 4 hours · 3 hours 12 minutes · 12 minutes · less than a minute
+export const formatCountdown = (ms: number) => {
+  const minutes = Math.max(0, Math.floor(ms / 60_000))
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  const mins = minutes % 60
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+  if (days) return hours ? `${unit(days, 'day')} ${unit(hours, 'hour')}` : unit(days, 'day')
+  if (hours) return mins ? `${unit(hours, 'hour')} ${unit(mins, 'minute')}` : unit(hours, 'hour')
+  return mins ? unit(mins, 'minute') : 'less than a minute'
+}

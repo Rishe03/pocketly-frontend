@@ -23,8 +23,21 @@ export const isPastExpiry = (slip: CashierSlip, now = new Date()) => {
 // Only cashiers and admins reach these screens (middleware/auth.global.ts); the server checks the role again.
 export const useCashierStore = defineStore('cashier', () => {
   const api = useApi()
-  const queue = ref<CashierSlip[]>([])
+  const pending = ref<CashierSlip[]>([]) // as the server sent it
   const queueLoaded = ref(false)
+  // Expired slips the cashier cleared from the list. The server cannot process them any more but
+  // still lists them as pending, so they are hidden on this device (codes only, nothing secret).
+  const cleared = useCookie<string[]>('pocketly_cleared_slips', {
+    default: () => [],
+    sameSite: 'strict',
+    maxAge: 60 * 60 * 24 * 30,
+    secure: !import.meta.dev
+  })
+  const queue = computed(() => {
+    const hidden = new Set(cleared.value)
+    return pending.value.filter(s => !hidden.has(s.reference))
+  })
+  const expiredInQueue = computed(() => queue.value.filter(s => isPastExpiry(s)))
   // Slips processed on this device in this session, newest first (shown on the counter as "Just processed")
   const recent = ref<CashierSlip[]>([])
 
@@ -48,7 +61,10 @@ export const useCashierStore = defineStore('cashier', () => {
 
   async function loadQueue(): Promise<{ ok: true } | Failure> {
     return guard(async () => {
-      queue.value = await api.listSlips('pending')
+      pending.value = await api.listSlips('pending')
+      // Forget cleared codes the server no longer lists, so the cookie stays small
+      const listed = new Set(pending.value.map(s => s.reference))
+      if (cleared.value.some(code => !listed.has(code))) cleared.value = cleared.value.filter(code => listed.has(code))
       queueLoaded.value = true
       return { ok: true as const }
     })
@@ -59,7 +75,7 @@ export const useCashierStore = defineStore('cashier', () => {
     const code = cleanReference(reference)
     const result = await guard(() => api.processSlip(code, action, note))
     if (!result.ok) return result
-    queue.value = queue.value.filter(s => s.reference !== code)
+    pending.value = pending.value.filter(s => s.reference !== code)
     // The server's answer wins, but it may leave out the customer details the lookup had
     const fromServer = result.slip
       ? Object.fromEntries(Object.entries(result.slip).filter(([, v]) => v !== undefined && v !== '')) as Partial<CashierSlip>
@@ -69,11 +85,22 @@ export const useCashierStore = defineStore('cashier', () => {
     return { ok: true as const, slip: done }
   }
 
+  // Hides every expired slip in the list; returns their codes so the screen can offer Undo
+  function clearExpired(): string[] {
+    const codes = expiredInQueue.value.map(s => s.reference)
+    if (codes.length) cleared.value = [...new Set([...cleared.value, ...codes])].slice(-200)
+    return codes
+  }
+  function restore(codes: string[]) {
+    const back = new Set(codes)
+    cleared.value = cleared.value.filter(code => !back.has(code))
+  }
+
   function clear() {
-    queue.value = []
+    pending.value = []
     queueLoaded.value = false
     recent.value = []
   }
 
-  return { queue, queueLoaded, recent, lookup, loadQueue, process, clear }
+  return { queue, queueLoaded, expiredInQueue, recent, lookup, loadQueue, process, clearExpired, restore, clear }
 })

@@ -6,13 +6,16 @@ import {
   type AccountSnapshot, type CashOutInput, type CreatePocketInput,
   type ProfileChanges, type TransferInput, type UpdatePocketInput
 } from '~/services/api'
-import type { Bank } from '~/types/models'
+import type { AccountStanding, AppNotification, Bank } from '~/types/models'
+import { statusInMessage } from '~/services/mappers'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 const newestFirst = <T extends { at: string }>(list: T[]) => [...list].sort((a, b) => b.at.localeCompare(a.at))
 
 const EMPTY: AccountSnapshot = {
   accountNumber: '',
+  status: 'active',
+  frozenUntil: null,
   balance: 0,
   dailyCap: null,
   profile: { email: '', requireMpin: true },
@@ -32,6 +35,9 @@ export const useAccountStore = defineStore('account', () => {
   const api = useApi()
   const data = ref<AccountSnapshot | null>(null)
   const banks = ref<Bank[]>([])
+  // Frozen / closed: the last status the server reported, and when it was read
+  const standing = ref<AccountStanding | null>(null)
+  const standingAt = ref(0)
 
   const loaded = computed(() => data.value !== null)
   const account = computed(() => data.value ?? EMPTY)
@@ -52,6 +58,9 @@ export const useAccountStore = defineStore('account', () => {
   const capLeft = computed(() => (dailyCap.value === null ? null : Math.max(0, round2(dailyCap.value - spentToday.value))))
   const profile = computed(() => account.value.profile)
   const requireMpin = computed(() => account.value.profile.requireMpin)
+  const status = computed(() => standing.value?.status ?? account.value.status)
+  const frozenUntil = computed(() => standing.value?.frozenUntil ?? account.value.frozenUntil)
+  const blocked = computed(() => status.value !== 'active')
 
   // ---- Loading ----
   // Throws ApiError; the route middleware turns that into "log in again" or the error page
@@ -62,16 +71,45 @@ export const useAccountStore = defineStore('account', () => {
     ])
     data.value = snapshot
     banks.value = bankList
+    noteStanding(snapshot)
   }
   async function refresh() {
     try {
       data.value = await api.getAccount()
+      noteStanding(data.value)
     } catch (e) {
       await handleFailure(e)
     }
   }
   function clear() {
     data.value = null
+    standing.value = null
+    standingAt.value = 0
+  }
+
+  function noteStanding(s: AccountStanding) {
+    standing.value = { status: s.status, frozenUntil: s.frozenUntil }
+    standingAt.value = Date.now()
+  }
+  // Asks the server again when the last answer is older than maxAgeMs (route changes and the
+  // status screen use this, so an admin's freeze reaches the customer within seconds).
+  // Network trouble keeps the last known status; a lost session goes to Log in.
+  async function checkStatus(maxAgeMs = 0) {
+    if (standing.value && Date.now() - standingAt.value < maxAgeMs) return standing.value
+    try {
+      noteStanding(await api.getAccountStatus())
+    } catch (e) {
+      await handleFailure(e)
+    }
+    return standing.value
+  }
+  // An action the server refused because of the account's status: re-read it and show the status screen
+  async function onRefusal(message: string) {
+    const named = statusInMessage(message)
+    if (!named) return
+    standing.value = { status: named, frozenUntil: standing.value?.frozenUntil ?? null }
+    standingAt.value = 0 // read the details (freeze end) on the status screen
+    await navigateTo('/account-status', { replace: true })
   }
 
   // A lost session sends the customer to Log in; other API failures are reported by the caller
@@ -87,6 +125,7 @@ export const useAccountStore = defineStore('account', () => {
     try {
       const result = await run()
       if (result.ok) await refresh()
+      else if ('message' in result && typeof result.message === 'string') await onRefusal(result.message)
       return result
     } catch (e) {
       await handleFailure(e)
@@ -101,6 +140,11 @@ export const useAccountStore = defineStore('account', () => {
     } catch (e) {
       await handleFailure(e)
     }
+  }
+
+  function markLocally(which: (n: AppNotification) => boolean) {
+    if (!data.value) return
+    data.value = { ...data.value, notifications: data.value.notifications.map(n => (which(n) ? { ...n, read: true } : n)) }
   }
 
   // ---- Lookups (read from the loaded data) ----
@@ -137,6 +181,10 @@ export const useAccountStore = defineStore('account', () => {
     unreadCount,
     profile,
     requireMpin,
+    status,
+    frozenUntil,
+    blocked,
+    checkStatus,
     banks,
     findBank,
 
@@ -163,7 +211,13 @@ export const useAccountStore = defineStore('account', () => {
     setProfile: (changes: ProfileChanges) => change(() => api.setProfile(changes)),
     setRequireMpin: (on: boolean) => change(() => api.setRequireMpin(on)),
 
-    markNotificationRead: (id: string) => quietly(() => api.markNotificationRead(id)),
-    markAllNotificationsRead: () => quietly(() => api.markAllNotificationsRead())
+    markNotificationRead: (id: string) => {
+      markLocally(n => n.id === id) // the dot goes at once; the server catches up
+      return quietly(() => api.markNotificationRead(id))
+    },
+    markAllNotificationsRead: () => {
+      markLocally(() => true)
+      return quietly(() => api.markAllNotificationsRead())
+    }
   }
 })

@@ -2,6 +2,7 @@
 // data-fixed-chrome (below): the bottom nav and side rail are fixed, so this layout fades in
 // without sliding when you come back from a full-screen flow (assets/css/main.css)
 useIdleLogout()
+useStatusWatch() // frozen / closed accounts go to the status screen
 </script>
 
 <template>

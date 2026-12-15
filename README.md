@@ -26,16 +26,22 @@ A simulated digital banking app built around saving. Customers log in with a mob
 ## Features
 
 **Customers**
-- Sign up in four steps: details, create MPIN, confirm MPIN, optional daily cap. The account number appears on the success screen.
+- Sign up in five steps: details, one-time code, create MPIN, confirm MPIN, optional daily cap. The account number appears on the success screen.
+- **One-time codes (seeded demo):** sign-up, Forgot MPIN and every cash-out or bank transfer ask for a 6-digit code. No SMS is sent yet: the screen says to use the demo code `123456`, which the backend team seeds. 3 wrong codes → 30-second wait.
+- **Forgot MPIN:** mobile number → code → new MPIN and confirm.
 - Log in with an on-screen MPIN keypad. The physical keyboard works too.
 - Home: Main Balance with hide/show, quick actions (Cash-in, Cash-out, Transfer, Bank Transfer), a 30-day overview and recent activity.
 - **Goal Pockets:** create, edit, lock until a date, add funds, move money back to the Main Balance, or withdraw a pocket as cash.
-- **Goal timeline:** each pocket shows your weekly saving pace, the date you will reach the goal at that pace, and whether you are on track. An **Adjust my timeline** planner shows how saving more each week changes the finish date, or how much a week a chosen date needs. If you are behind or overspending, Home shows a nudge that links to the pocket.
+- **Goal timeline:** each pocket shows your weekly saving pace, the date you will reach the goal at that pace, and whether you are on track. An **Adjust my timeline** planner shows how saving more each week changes the finish date, or how much a week a chosen date needs. When a goal is almost reached (80% saved or more), or behind its date, a reminder appears in the notification bell and on Notifications, linking to the pocket.
 - **Cash-in / Cash-out** through a partner cashier. You get a slip with a reference code that expires after 24 hours. You can check its status or cancel it.
 - **Transfer** to another Pocketly account number, with an optional note.
 - **Bank Transfer** to a partner bank, showing its fee.
 - **Daily spending cap** (₱100–₱50,000, or none). The app warns at 80% and blocks at 100%.
-- Insights chart (week / month), transaction history, notifications, profile, change MPIN, "Ask for MPIN" on/off, linked banks, help, Terms and Security Policy.
+- **Notifications:** the bell on Home and Pockets shows how many are new and opens a list (reminders first, then the newest from the server). Tapping one marks it read and opens what it is about: the slip or transfer receipt (also when the code is only in the message), the pocket, Stats, the account status or Contact support. Anything else opens the notification in full. **Mark all read** clears the reminders too, so the red count goes away and stays away after a reload.
+- **Frozen or closed account:** the app shows only a status screen (with a countdown when the freeze has an end date), Contact support and Log out. It checks again every 15 seconds and returns to Home when the account is active.
+- **Contact support** saves a support request (with a ticket) that admins answer; **Close my account** in Settings sends a close request the same way. Your requests and the answers show on the support page.
+- **Offline partner banks** are marked Offline in Linked Accounts and Bank Transfer and cannot be chosen.
+- Insights chart (week / month), transaction history, profile, change MPIN, "Ask for MPIN" on/off, linked banks, Terms and Security Policy.
 
 **Cashiers and admins**
 - **Counter:**
@@ -43,7 +49,8 @@ A simulated digital banking app built around saving. Customers log in with a mob
   - Approve or reject the slip with an optional note, after a confirmation step.
   - Slips that were already processed, cancelled or expired cannot be processed again.
 - **Pending slips:** every slip waiting for a cashier, with filters.
-- **Admin home:** the admin tools and the cashier tools on one page.
+- **Admin home:** the admin tools and the cashier tools on one page, with the number of support requests waiting.
+- **Support requests (admin):** pending and resolved requests with the customer, mobile, account number, topic, reference and message. Close-account requests are marked; "Open account" goes straight to its status change. Mark resolved with a note the customer sees. The list refreshes every 30 seconds.
 - **Customer accounts (admin):** freeze, reactivate or close an account, after a confirmation. Accounts are listed from recent cash slips, or opened by their account ID (the audit log links to them).
 - **Partner banks (admin):** add a bank (name, routing code, fee), change its name or fee, and turn it on or off for customers.
 - **Audit log (admin):** security and admin events, newest first, 20 per page, filtered by action, what it was about, and dates.
@@ -66,6 +73,10 @@ A simulated digital banking app built around saving. Customers log in with a mob
 | Admin home | Customer accounts | Partner banks | Audit log |
 |---|---|---|---|
 | ![Admin home](docs/screenshots/admin-home.png) | ![Customer accounts](docs/screenshots/admin-accounts.png) | ![Partner banks](docs/screenshots/admin-banks.png) | ![Audit log](docs/screenshots/admin-audit.png) |
+
+| Notification bell | One-time code (demo) | Frozen account | Support requests (admin) |
+|---|---|---|---|
+| ![Notification bell](docs/screenshots/notification-bell.png) | ![One-time code](docs/screenshots/otp-verify.png) | ![Frozen account](docs/screenshots/account-frozen.png) | ![Support requests](docs/screenshots/admin-support.png) |
 
 Desktop:
 
@@ -142,12 +153,12 @@ app/
 ├── error.vue                # friendly page when Pocketly cannot be reached
 ├── assets/css/main.css      # design tokens (colors, fonts) and page transitions: the only CSS file
 ├── components/
-│   ├── features/            # BalanceCard, PocketCard, GoalTimeline, GoalNudge, PinKeypad, PinDots, MpinPrompt, ...
+│   ├── features/            # BalanceCard, PocketCard, GoalTimeline, NotificationBell, OtpVerify, PinKeypad, MpinPrompt, ...
 │   ├── layout/              # BottomNav (mobile), SideRail (desktop)
 │   └── ui/                  # AmountInput, BottomSheet, SummaryCard, ToggleSwitch, ProgressBar, ...
-├── composables/             # useValidation, useMpinCheck, useCapCheck, useGoalDates, useIdleLogout, ...
+├── composables/             # useValidation, useMpinCheck, useCapCheck, useGoalDates, useIdleLogout, useStatusWatch, useReminders, ...
 ├── layouts/                 # default (tabs), focus (full-screen flows), auth (log in / sign up), staff (cashier/admin)
-├── middleware/auth.global.ts  # logged in? which role may open this page? loads the customer's data
+├── middleware/auth.global.ts  # logged in? which role may open this page? loads the customer's data; frozen/closed -> /account-status
 ├── pages/                   # file-based routes (see below)
 ├── plugins/page-motion.ts   # picks the direction of each page transition
 ├── services/
@@ -155,7 +166,7 @@ app/
 │   ├── httpApi.ts           # its implementation: requests, session tokens, MPIN lockout
 │   ├── mappers.ts           # backend JSON -> the app's own types
 │   └── index.ts             # useApi()
-├── stores/                  # auth, account, registration, cashier, admin (Pinia)
+├── stores/                  # auth, account, registration, cashier, admin, support (Pinia)
 ├── types/models.ts          # Pocket, Transaction, CashierSlip, SessionUser, ...
 └── utils/                   # money/date formatting, limits, goalPlan, roles, pageMotion, ...
 public/                      # favicon (Pocketly logo)
@@ -169,22 +180,23 @@ docs/screenshots/            # images used in this README
 |---|---|---|
 | `/welcome` | Splash, then Log in | public |
 | `/login` | Mobile number + MPIN | public |
-| `/register`, `/register/mpin`, `/register/confirm-mpin`, `/register/spending-cap`, `/register/success` | Sign-up steps | public |
-| `/forgot-mpin` | How to reset the MPIN in person | public |
+| `/register`, `/register/verify`, `/register/mpin`, `/register/confirm-mpin`, `/register/spending-cap`, `/register/success` | Sign-up steps | public |
+| `/forgot-mpin`, `/forgot-mpin/verify`, `/forgot-mpin/new` | Forgot MPIN: number, code, new MPIN | public |
 | `/terms`, `/security` | Terms & Conditions, Security Policy | public |
 | `/` | Home | customer |
 | `/pockets`, `/pockets/new`, `/pockets/:id` | Goal Pockets, create, detail with goal timeline | customer |
 | `/cash-in`, `/cash-in/:ref` | Cash-in request and slip | customer |
-| `/cash-out`, `/cash-out/amount`, `/cash-out/confirm`, `/cash-out/:ref` | Cash-out request and slip | customer |
+| `/cash-out`, `/cash-out/amount`, `/cash-out/verify`, `/cash-out/confirm`, `/cash-out/:ref` | Cash-out request (with a one-time code) and slip | customer |
 | `/transfer`, `/transfer/amount`, `/transfer/confirm`, `/transfer/:ref` | Transfer and receipt | customer |
 | `/bank-transfer` | Bank Transfer | customer |
 | `/stats` | Insights and daily cap | customer |
 | `/history`, `/notifications` | Transactions, notifications | customer |
 | `/settings`, `/settings/personal`, `/settings/linked-accounts`, `/settings/change-mpin` | Profile and settings | customer |
-| `/support` | Help center | customer |
+| `/support` | Contact support and your requests | customer (also when frozen or closed) |
+| `/account-status` | Frozen / closed account screen | customer (only when frozen or closed) |
 | `/cashier`, `/cashier/queue` | Counter, Pending slips | cashier, admin |
 | `/admin` | Admin home | admin |
-| `/admin/accounts`, `/admin/banks`, `/admin/audit` | Customer accounts, Partner banks, Audit log | admin |
+| `/admin/support`, `/admin/accounts`, `/admin/banks`, `/admin/audit` | Support requests, Customer accounts, Partner banks, Audit log | admin |
 
 Logged-out visitors who open a private page go to `/welcome` (for `/`) or `/login`.
 
@@ -201,6 +213,8 @@ Every store talks to the server only through `PocketlyApi` (`app/services/api.ts
 | Transfer / Bank Transfer | `POST /transactions/transfer`, `POST /external-transfers` |
 | Settings | `PATCH /users/me`, `/accounts/me/daily-cap`, `/accounts/me/security-settings` |
 | Cashier | `GET /cash-requests?reference_code=` / `?status=pending`, `POST /cashier/cash-requests/process` |
+| One-time codes, Forgot MPIN (proposed) | `POST /auth/verify-otp`, `POST /auth/reset-mpin`; without them the seeded demo code `123456` is checked in the app |
+| Support requests (proposed) | `POST/GET /support-requests`, `GET /admin/support-requests`, `PATCH /admin/support-requests/:id` |
 | Admin | `PATCH /admin/accounts/:id/status`, `GET /partner-banks?include_inactive=true`, `POST /admin/partner-banks`, `PATCH /admin/partner-banks/:id`, `GET /admin/audit-logs` |
 
 [BACKEND-INTEGRATION.md](BACKEND-INTEGRATION.md) has the full route map, the decisions made, and the open questions for the backend team.
@@ -230,7 +244,7 @@ Every store talks to the server only through `PocketlyApi` (`app/services/api.ts
 ## Testing
 
 ```bash
-npm test            # 90 unit tests
+npm test            # 121 unit tests
 npm run typecheck
 npm run lint
 ```
@@ -242,19 +256,22 @@ npm run lint
 | `tests/goalPlan.test.ts` | weekly pace, projected date, weekly amount needed, overspending |
 | `tests/roles.test.ts` | which role may open which page; reading the role in any shape; slip codes |
 | `tests/admin.test.ts` | account status, partner banks, audit log paging and filters, input rules (against a fake `fetch`) |
+| `tests/accountCare.test.ts` | frozen/closed status, one-time codes and lockout, Forgot MPIN reset, support requests, offline banks, where notifications open |
 | `tests/pageMotion.test.ts` | transition direction |
 | `tests/logic.test.ts` | amount formatting, MPIN strength, 30-day overview, savings chart |
 
 The full flows were also tested in a browser against a local stand-in of the backend:
 - **Customer:** lockout, reload, transfer, cash-in/out, bank transfer, pockets, change MPIN, notifications and sign-up.
 - **Cashier:** approve and reject, and the role redirects for all three roles.
+- **Account care:** the bell and its links, offline banks, the cash-out code step, a support message and a close request, the admin resolving one and freezing the account, the customer's status screen, reactivation, the sign-up code step and Forgot MPIN.
 - **Admin:** freeze and close accounts (a frozen customer cannot cash in), add, edit and turn off partner banks, page and filter the audit log, and a cashier being kept out of the admin pages.
 
 ## Known limitations
 
 - **Goal dates** are saved in a cookie on the device until the backend adds a `target_date` field to pockets.
 - **Log out** ends the session in the app. The backend has no logout route yet to clear the refresh cookie.
-- **Forgot MPIN and close account** are handled in person or through support: the backend has no customer routes for them.
+- **One-time codes are a seeded demo:** no SMS is sent, and until `POST /auth/verify-otp` exists the app itself checks the demo code `123456`. That check runs in the browser, so it is a demo, not a security control. The backend must check the code before this is real.
+- **Forgot MPIN, support requests:** the backend has no routes for them yet (see BACKEND-INTEGRATION.md, "Proposed routes"). The screens say so honestly: Forgot MPIN points to a cashier, support shows the hotline.
 - **Finding accounts:** the backend has no route that lists or searches accounts, so the admin sees the accounts on recent cash slips and can open any other one by its account ID.
 - **Deploying** the frontend on another domain needs the backend's refresh cookie set to `SameSite=None; Secure`, and CORS for that domain.
 

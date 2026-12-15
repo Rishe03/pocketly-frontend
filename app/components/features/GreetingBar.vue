@@ -15,15 +15,6 @@ defineProps<{ name: string }>()
         {{ name }}!
       </p>
     </div>
-    <NuxtLink
-      to="/notifications"
-      aria-label="Notifications"
-      class="rounded-full p-2 text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-    >
-      <UIcon
-        name="i-lucide-bell"
-        class="size-6 lg:size-7"
-      />
-    </NuxtLink>
+    <FeaturesNotificationBell />
   </div>
 </template>

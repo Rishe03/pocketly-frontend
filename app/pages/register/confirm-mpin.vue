@@ -19,7 +19,9 @@ const auth = useAuthStore()
 const draft = useMpinDraft()
 
 const entry = ref<{ reset: () => void } | null>(null)
-const message = ref('')
+// An easy MPIN from the step before: a note, not an error
+const message = ref(draft.isWeak() ? WEAK_MPIN_NOTE : '')
+const isNote = computed(() => message.value === WEAK_MPIN_NOTE)
 const busy = ref(false)
 const mismatches = ref(0)
 
@@ -78,12 +80,12 @@ onBeforeUnmount(() => draft.clear())
     ref="entry"
     title="Confirm MPIN"
     heading="Confirm your MPIN"
-    :step="3"
-    :total="4"
+    :step="4"
+    :total="5"
     back-to="/register/mpin"
     back-label="Back to create your MPIN"
     :message="message"
-    error
+    :error="!isNote"
     :disabled="busy"
     @complete="onComplete"
   />

@@ -65,20 +65,20 @@ async function onContinue() {
 }
 
 const optionCls
-  = 'block h-18.5 cursor-pointer rounded-[20px] border border-[#808080]/10 bg-white px-6.5 pt-5.25 has-checked:border-brand-900 has-focus-visible:ring-2 has-focus-visible:ring-brand-700/40 lg:h-auto lg:pb-5.25'
+  = 'block min-h-18.5 cursor-pointer rounded-[20px] border border-[#808080]/10 bg-white px-6.5 pb-4 pt-5.25 has-checked:border-brand-900 has-focus-visible:ring-2 has-focus-visible:ring-brand-700/40 lg:pb-5.25'
 </script>
 
 <template>
   <div class="flex min-h-dvh w-full flex-col lg:min-h-0 lg:max-w-115 lg:py-12">
     <FeaturesAuthStepHeader
       title="Spending cap"
-      :step="4"
-      :total="4"
+      :step="5"
+      :total="5"
       back-to="/register/mpin"
       back-label="Back to create your MPIN"
     />
 
-    <h1 class="mt-5.5 pl-8.5 text-[25px] font-semibold text-brand-900 lg:text-[32px]">
+    <h1 class="mt-5.5 pl-8.5 pr-6 text-[25px] font-semibold text-brand-900 lg:text-[32px]">
       Your daily spending cap
     </h1>
     <p class="mt-2.25 pl-9 pr-7 text-[11px] font-medium text-black/60 lg:text-sm">
@@ -128,7 +128,7 @@ const optionCls
 
         <div
           v-if="choice === 'own'"
-          class="mt-7.5 rounded-[20px] bg-white px-6.75 pb-8.5 pt-6"
+          class="mt-7.5 rounded-[20px] bg-white px-5 pb-8.5 pt-6 min-[360px]:px-6.75"
         >
           <label
             for="cap-amount"

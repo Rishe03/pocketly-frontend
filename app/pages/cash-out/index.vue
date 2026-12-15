@@ -10,7 +10,8 @@ const { draft, bank, isBank, title } = useCashOutMode()
 
 // Arriving from the Cash-out button clears an earlier bank choice; arriving from Partner Banks keeps it
 if (route.query.via === 'bank') {
-  if (!draft.value.bankId) await navigateTo('/bank-transfer')
+  // An offline bank cannot take transfers: choose another one
+  if (!draft.value.bankId || bank.value?.online === false) await navigateTo('/bank-transfer')
 } else {
   draft.value.bankId = ''
 }
@@ -95,7 +96,7 @@ const fieldCls
         :back-to="isBank ? '/bank-transfer' : '/'"
         :back-label="isBank ? 'Back to Partner Banks' : 'Back to Home'"
       >
-        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 1 of 3</span>
+        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 1 of 4</span>
       </FeaturesScreenHeader>
     </div>
 

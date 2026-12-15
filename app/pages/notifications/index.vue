@@ -1,9 +1,25 @@
 <script setup lang="ts">
 import { useAccountStore } from '~/stores/account'
+import type { AppNotification } from '~/types/models'
 
+// Every notification from the server, newest first, with the app's own reminders on top.
+// Tapping one marks it read and opens the slip, pocket or page it is about, or its detail page
+// (utils/notifications.ts).
 definePageMeta({ layout: 'focus' })
 
 const account = useAccountStore()
+const reminders = useReminders()
+const links = useNotificationLinks()
+
+async function go(n: AppNotification) {
+  if (!n.read) account.markNotificationRead(n.id)
+  await navigateTo(notificationTarget(n, links))
+}
+const unread = computed(() => account.unreadCount + reminders.unread.value)
+function markAll() {
+  reminders.markAllRead()
+  if (account.unreadCount) account.markAllNotificationsRead()
+}
 
 type Filter = 'all' | 'money' | 'pockets'
 const filter = ref<Filter>('all')
@@ -27,11 +43,8 @@ const sections = computed(() => {
   ].filter(section => section.items.length > 0)
 })
 
-const iconStyle = {
-  received: { icon: 'i-lucide-arrow-left', cls: 'rounded-[10px] bg-[#e3f1ea] text-[#0f5132]' },
-  blocked: { icon: 'i-lucide-ban', cls: 'rounded-full bg-[#fff4db] text-[#6b4300]' },
-  goal: { icon: 'i-lucide-container', cls: 'rounded-[10px] bg-[#e3f1ea] text-[#0f5132]' }
-} as const
+const iconStyle = NOTIFICATION_ICONS
+const shownReminders = computed(() => (filter.value === 'money' ? [] : reminders.list.value))
 </script>
 
 <template>
@@ -44,9 +57,9 @@ const iconStyle = {
       >
         <button
           type="button"
-          :disabled="account.unreadCount === 0"
+          :disabled="unread === 0"
           class="mr-4.75 -translate-y-0.75 text-[10px] font-semibold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-default disabled:opacity-40"
-          @click="account.markAllNotificationsRead()"
+          @click="markAll"
         >
           Mark all read
         </button>
@@ -76,9 +89,61 @@ const iconStyle = {
     </div>
 
     <section
+      v-if="shownReminders.length"
+      class="mt-9.75"
+      aria-labelledby="reminders-title"
+    >
+      <h2
+        id="reminders-title"
+        class="mx-5.5 pl-5.25 text-[12px] font-bold text-[#123a63]"
+      >
+        Reminders
+      </h2>
+      <ul class="mx-5.5 mt-4.5 rounded-[25px] bg-[#fff4db] pl-5.5 pr-3.75">
+        <li
+          v-for="r in shownReminders"
+          :key="r.id"
+        >
+          <NuxtLink
+            :to="r.to"
+            class="flex w-full items-start gap-3.25 py-3 text-left text-[#6b4300] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            @click="reminders.markRead(r.id)"
+          >
+            <span
+              class="grid size-9 shrink-0 place-items-center bg-white/70"
+              :class="iconStyle.reminder.cls"
+            >
+              <UIcon
+                :name="iconStyle.reminder.icon"
+                class="size-4.25"
+                aria-hidden="true"
+              />
+            </span>
+            <span class="min-w-0 flex-1 text-[10px]">
+              <span class="block font-bold">{{ r.title }}</span>
+              <span class="block">{{ r.body }}</span>
+            </span>
+            <span class="flex shrink-0 items-center gap-1 self-center text-[10px] font-bold">
+              <span class="underline">View</span>
+              <span
+                class="size-2 rounded-full"
+                :class="r.read ? '' : 'bg-brand-700'"
+                aria-hidden="true"
+              />
+              <span
+                v-if="!r.read"
+                class="sr-only"
+              >Unread</span>
+            </span>
+          </NuxtLink>
+        </li>
+      </ul>
+    </section>
+
+    <section
       v-for="(section, i) in sections"
       :key="section.label"
-      :class="i === 0 ? 'mt-9.75' : 'mt-3.75'"
+      :class="i === 0 && !shownReminders.length ? 'mt-9.75' : 'mt-3.75'"
     >
       <h2 class="mx-5.5 pl-5.25 text-[12px] font-bold text-[#123a63]">
         {{ section.label }}
@@ -92,7 +157,7 @@ const iconStyle = {
           <button
             type="button"
             class="flex w-full items-start gap-3.25 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-            @click="account.markNotificationRead(n.id)"
+            @click="go(n)"
           >
             <span
               class="grid size-9 shrink-0 place-items-center"
@@ -126,7 +191,7 @@ const iconStyle = {
     </section>
 
     <p
-      v-if="sections.length === 0"
+      v-if="sections.length === 0 && !shownReminders.length"
       class="mx-5.5 mt-9.75 rounded-[25px] bg-white px-6 py-10 text-center text-[11px] text-[#4a5b73]"
     >
       No notifications yet.

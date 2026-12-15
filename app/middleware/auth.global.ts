@@ -5,6 +5,9 @@ import { areaOf, canOpen, homeFor } from '~/utils/roles'
 
 // Open to everyone, logged in or not
 const publicRoutes = ['/login', '/register', '/forgot-mpin', '/terms', '/security', '/welcome']
+// What a frozen or closed customer can still open
+const statusRoutes = ['/account-status', '/support']
+const STATUS_MAX_AGE_MS = 20_000
 
 export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuthStore()
@@ -44,5 +47,14 @@ export default defineNuxtRouteMiddleware(async (to) => {
       if (!(e instanceof ApiError)) console.error(e) // a bug, not the network: keep it visible
       throw createError({ statusCode: 503, statusMessage: NETWORK_MESSAGE, fatal: true })
     }
+  }
+
+  // Frozen or closed accounts see only the status screen (and Contact Support).
+  // The status is read again on each page change, at most every 20 seconds.
+  if (area === 'customer') {
+    await account.checkStatus(STATUS_MAX_AGE_MS)
+    const allowed = statusRoutes.includes(to.path)
+    if (account.blocked && !allowed) return navigateTo('/account-status', { replace: true })
+    if (!account.blocked && to.path === '/account-status') return navigateTo('/', { replace: true })
   }
 })

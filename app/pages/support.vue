@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+import { useSupportStore } from '~/stores/support'
 
-// Contact support (no Figma frame). Reached from Settings and from failed or rejected requests
-// (?ref=<reference>&topic=cash-in|cash-out|transfer|account&back=/cash-in/<reference>), which pre-fills the form.
-// The backend has no support route yet: sending shows a ticket number and nothing is stored.
+// Contact support. Reached from Settings, the account status screen and failed or
+// rejected requests (?ref=<reference>&topic=cash-in|cash-out|transfer|account&back=/cash-in/<reference>),
+// which pre-fills the form. Sending saves a support request on the server (POST /support-requests);
+// admins answer it on /admin/support. Without that route the page says so and shows the hotline.
 definePageMeta({ layout: 'focus' })
 
 const auth = useAuthStore()
+const support = useSupportStore()
 const route = useRoute()
+
+onMounted(() => support.load())
 
 const TOPICS = [
   { id: 'cash-in', label: 'Cash-in' },
@@ -36,6 +41,8 @@ const reference = ref(REF_PATTERN.test(queryRef) ? queryRef : '')
 const message = ref('')
 const submitted = ref(false)
 const ticket = ref('')
+const sending = ref(false)
+const sendError = ref('')
 
 const errors = computed(() => ({
   topic: topic.value ? '' : 'Choose what your message is about.',
@@ -62,10 +69,25 @@ async function onSubmit() {
     else messageInput.value?.focus()
     return
   }
-  const part = () => Math.floor(1000 + Math.random() * 9000)
-  ticket.value = `PKH-${part()}-${part()}`
-  message.value = '' // nothing is kept
+  if (sending.value || !topic.value) return
+  sending.value = true
+  sendError.value = ''
+  const result = await support.send({
+    kind: 'general',
+    topic: topic.value,
+    reference: reference.value.trim().toUpperCase() || undefined,
+    message: message.value.trim()
+  })
+  sending.value = false
+  if (!result.ok) {
+    sendError.value = result.message
+    return
+  }
+  ticket.value = result.request.ticket
+  message.value = ''
 }
+
+const TOPIC_LABEL = Object.fromEntries(TOPICS.map(t => [t.id, t.label])) as Record<TopicId, string>
 
 const show = (key: 'topic' | 'reference' | 'message') => (submitted.value ? errors.value[key] : '')
 
@@ -109,7 +131,7 @@ const primaryCls
           Message sent
         </h2>
         <p class="mt-1.5 text-[11px] text-[#4a5b73] lg:text-sm">
-          We will reply by SMS to {{ formatMobileFull(auth.user?.mobile ?? '') }} within 24 hours.
+          Saved as a support request. We will reply by SMS to {{ formatMobileFull(auth.user?.mobile ?? '') }} within 24 hours. The answer also shows on this page.
         </p>
         <p class="mt-3.5 rounded-[10px] bg-[#e4eaf2] px-3.5 py-2 text-[11px] text-brand-900 lg:text-sm">
           Ticket <strong>{{ ticket }}</strong>
@@ -154,7 +176,7 @@ const primaryCls
             Email, any time
           </p>
           <p class="truncate text-[11px] font-bold text-brand-900 lg:text-sm">
-            help@pocketly.example
+            pocketly@gmail.com
           </p>
         </div>
       </section>
@@ -267,15 +289,65 @@ const primaryCls
           </div>
         </div>
 
+        <p
+          v-if="sendError"
+          role="alert"
+          class="mx-7.5 mt-3 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12] lg:text-xs"
+        >
+          {{ sendError }}
+        </p>
+
         <div class="mt-auto px-14.5 pb-4.25 pt-8 lg:mt-10">
           <button
             type="submit"
-            :class="primaryCls"
+            :class="[primaryCls, 'disabled:opacity-60']"
+            :disabled="sending"
+            :aria-busy="sending"
           >
-            Send message
+            {{ sending ? 'Sending…' : 'Send message' }}
           </button>
         </div>
       </form>
+
+      <!-- Earlier requests and their answers -->
+      <section
+        v-if="support.mine.length"
+        class="mx-5.5 mt-4"
+        aria-labelledby="mine-title"
+      >
+        <h2
+          id="mine-title"
+          class="pl-2 text-[11px] font-bold text-brand-900 lg:text-sm"
+        >
+          Your requests
+        </h2>
+        <ul class="mt-2 flex flex-col gap-2">
+          <li
+            v-for="r in support.mine"
+            :key="r.id"
+            class="rounded-[18px] bg-white px-4 py-3"
+          >
+            <div class="flex items-center gap-2">
+              <span class="min-w-0 flex-1 truncate text-[11px] font-bold text-brand-900 lg:text-sm">
+                {{ r.kind === 'close_account' ? 'Close my account' : TOPIC_LABEL[r.topic] }}
+              </span>
+              <span
+                class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                :class="r.status === 'pending' ? 'bg-[#fff4db] text-[#6b4300]' : 'bg-[#e3f1ea] text-[#0f5132]'"
+              >{{ r.status === 'pending' ? 'Pending' : 'Resolved' }}</span>
+            </div>
+            <p class="mt-0.5 text-[10px] text-[#4a5b73] lg:text-xs">
+              {{ r.ticket }} · {{ formatDateTime(r.createdAt) }}
+            </p>
+            <p
+              v-if="r.resolutionNote"
+              class="mt-1 text-[10px] text-[#0f5132] lg:text-xs"
+            >
+              Support: {{ r.resolutionNote }}
+            </p>
+          </li>
+        </ul>
+      </section>
     </template>
   </div>
 </template>

@@ -41,6 +41,15 @@ body {
   overflow-x: clip;
 }
 
+/* A fieldset is as wide as its widest content by default (min-width: min-content), so a wide
+   input inside one (the spending cap amount) pushed the screen past the right edge on narrow
+   phones. Let fieldsets shrink like any other box. */
+@layer base {
+  fieldset {
+    min-width: 0;
+  }
+}
+
 /* ---- Page transitions ----
    plugins/page-motion.ts sets <html data-motion="forward | back | fade"> before each page change.
    The old page leaves quickly, then the new one comes in, so the two never overlap. */

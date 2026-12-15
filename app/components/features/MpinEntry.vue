@@ -4,13 +4,14 @@ const props = withDefaults(
     title: string
     heading: string
     step: number
+    total?: number
     backTo: string
     backLabel: string
     message?: string
     error?: boolean
     disabled?: boolean
   }>(),
-  { message: '', error: false, disabled: false }
+  { total: 5, message: '', error: false, disabled: false }
 )
 
 const emit = defineEmits<{ complete: [pin: string] }>()
@@ -79,6 +80,7 @@ onBeforeUnmount(() => {
     <FeaturesAuthStepHeader
       :title="title"
       :step="step"
+      :total="total"
       :back-to="backTo"
       :back-label="backLabel"
     />

@@ -81,7 +81,8 @@ async function onContinue() {
     return
   }
   draft.value.amount = amount.value
-  await navigateTo('/cash-out/confirm')
+  draft.value.otpVerified = false // a new amount needs a new code
+  await navigateTo('/cash-out/verify')
 }
 
 const chipCls
@@ -96,7 +97,7 @@ const chipCls
         :back-to="isBank ? '/cash-out?via=bank' : '/cash-out'"
         back-label="Back to where the money comes from"
       >
-        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 2 of 3</span>
+        <span class="mr-2 text-[10px] font-medium text-[#123a63]">Step 2 of 4</span>
       </FeaturesScreenHeader>
     </div>
 

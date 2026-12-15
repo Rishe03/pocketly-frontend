@@ -34,10 +34,16 @@ function openById() {
   open(admin.accounts.find(a => a.id.toLowerCase() === id) ?? { id })
 }
 
+// Statuses change elsewhere too (another admin, a support request): read the list again every 30 s
+let poll: ReturnType<typeof setInterval> | undefined
 onMounted(async () => {
   await load()
-  if (idText.value) openById() // arrived from the audit log
+  if (idText.value) openById() // arrived from the audit log or a support request
+  poll = setInterval(() => {
+    if (!sheetOpen.value && !document.hidden) load()
+  }, 30_000)
 })
+onBeforeUnmount(() => clearInterval(poll))
 
 // ---- Change status ----
 const OPTIONS: { value: AccountStatus, text: string, icon: string }[] = [

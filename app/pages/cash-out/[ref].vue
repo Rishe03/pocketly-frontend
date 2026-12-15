@@ -195,14 +195,7 @@ const linkCls
         :title="isBank ? 'Bank Transfer' : 'Cash-out'"
         back-to="/"
         back-label="Back to Home"
-      >
-        <span
-          v-if="state === 'pending' || state === 'completed'"
-          class="mr-2 text-[10px] font-medium text-[#123a63]"
-        >
-          Step 3 of 3
-        </span>
-      </FeaturesScreenHeader>
+      />
     </div>
 
     <div

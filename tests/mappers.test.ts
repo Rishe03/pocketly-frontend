@@ -58,7 +58,7 @@ describe('people and numbers', () => {
 describe('account', () => {
   it('reads money given as decimal strings', () => {
     expect(mapAccount({ account_number: '1000000001', balance: '1500.50', daily_cap: '500.00', spent_today: 120, req_pin_to_withdraw: false }))
-      .toEqual({ accountNumber: '1000000001', balance: 1500.5, dailyCap: 500, spentToday: 120, requireMpin: false })
+      .toEqual({ accountNumber: '1000000001', status: 'active', frozenUntil: null, balance: 1500.5, dailyCap: 500, spentToday: 120, requireMpin: false })
   })
   it('shows the "cap off" value as no cap', () => {
     expect(mapAccount({ daily_cap: NO_CAP }).dailyCap).toBeNull()

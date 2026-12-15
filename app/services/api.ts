@@ -1,4 +1,7 @@
-import type { AccountData, AccountStatus, AdminAccount, AuditFilter, AuditPage, Bank, CashierSlip, SessionUser } from '~/types/models'
+import type {
+  AccountData, AccountStanding, AccountStatus, AdminAccount, AuditFilter, AuditPage, Bank, CashierSlip, OtpPurpose, SessionUser,
+  SupportRequest, SupportStatus, SupportTopic
+} from '~/types/models'
 
 // The one seam between the app and the Pocketly backend (NestJS, see BACKEND-INTEGRATION.md).
 // Every store talks to the server only through this interface; services/httpApi.ts implements it
@@ -43,6 +46,12 @@ export interface RegisterInput { fullName: string, mobile: string, email: string
 export interface ProfileChanges { name?: string, email?: string }
 export interface BankInput { name: string, code: string, fee: number, active: boolean }
 export interface BankChanges { name?: string, fee?: number, active?: boolean }
+export interface SupportInput { kind: 'close_account' | 'general', topic: SupportTopic, reference?: string, message: string }
+// unavailable: the server has no support-request route yet, so the app shows the hotline instead
+export type SupportResult = { ok: true, request: SupportRequest } | { ok: false, message: string, unavailable?: boolean }
+// A passed code may come with a short-lived token the next step sends back (e.g. Forgot MPIN)
+export type OtpResult = { ok: true, token?: string } | LockableFailure
+export interface ResetMpinInput { mobile: string, code: string, token?: string, newMpin: string }
 
 export interface PocketlyApi {
   // ---- Session ----
@@ -51,10 +60,14 @@ export interface PocketlyApi {
   logout(): Promise<void>
   register(input: RegisterInput): Promise<RegisterResult> // creates the account, then logs in
   changeMpin(currentMpin: string, newMpin: string): Promise<MpinActionResult>
+  // One-time codes (seeded demo: no SMS is sent yet). 3 wrong codes -> 30 s wait.
+  verifyOtp(mobile: string, code: string, purpose: OtpPurpose): Promise<OtpResult>
+  resetMpin(input: ResetMpinInput): Promise<ActionResult> // Forgot MPIN, after verifyOtp
 
   // ---- Reads ----
   getAccount(): Promise<AccountSnapshot>
-  listBanks(): Promise<Bank[]>
+  getAccountStatus(): Promise<AccountStanding> // active, frozen or closed (one small read, polled)
+  listBanks(): Promise<Bank[]> // with offline (inactive) banks marked, when the server lists them
 
   // ---- Pockets ----
   createPocket(input: CreatePocketInput): Promise<CreateResult>
@@ -79,6 +92,10 @@ export interface PocketlyApi {
   markNotificationRead(id: string): Promise<void>
   markAllNotificationsRead(): Promise<void>
 
+  // ---- Support requests ----
+  sendSupportRequest(input: SupportInput): Promise<SupportResult>
+  listMySupportRequests(): Promise<SupportRequest[]> // [] when the server has none (or no route yet)
+
   // ---- Cashier counter (cashier and admin roles) ----
   findSlip(reference: string): Promise<CashierSlip | null> // null: no slip with that code is visible
   listSlips(status?: 'pending'): Promise<CashierSlip[]> // newest first
@@ -91,6 +108,8 @@ export interface PocketlyApi {
   createBank(input: BankInput): Promise<CreateResult>
   updateBank(bankId: string, changes: BankChanges): Promise<ActionResult>
   listAuditLogs(filter: AuditFilter): Promise<AuditPage>
+  listSupportRequests(status?: SupportStatus): Promise<SupportRequest[]> // newest first
+  resolveSupportRequest(id: string, note?: string): Promise<ActionResult>
 }
 
 // Thrown (not returned) when the call itself failed, as opposed to a business "no":

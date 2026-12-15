@@ -1,6 +1,6 @@
 import { useAuthStore } from '~/stores/auth'
 
-const IDLE_LIMIT_MS = 60_000 // 1 minute without activity
+const IDLE_LIMIT_MS = 120_000 // 1 minute without activity
 const CHECK_EVERY_MS = 1_000
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'scroll'] as const
 
