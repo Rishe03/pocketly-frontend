@@ -192,21 +192,21 @@ const outcomeView = computed(() => {
   }
 })
 
-const cardCls = 'rounded-[20px] bg-white p-4.5 shadow-[0_1px_2px_rgba(11,21,59,0.06)]'
+const cardCls = 'rounded-[20px] bg-white p-4.5 shadow-[0_1px_2px_rgba(11,21,59,0.06)] lg:p-6'
 const primaryCls
-  = 'flex h-11.5 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99] disabled:opacity-60'
+  = 'flex h-11.5 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:text-sm lg:h-12'
 const rejectCls
-  = 'flex h-11.5 w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#e8b4ae] bg-white text-[12px] font-bold text-[#7a1a12] hover:bg-[#fdecea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7a1a12] disabled:opacity-60'
+  = 'flex h-11.5 w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#e8b4ae] bg-white text-[12px] font-bold text-[#7a1a12] hover:bg-[#fdecea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7a1a12] disabled:opacity-60 lg:text-sm lg:h-12'
 const linkCls
-  = 'block w-full rounded-[8px] py-2 text-center text-[12px] font-semibold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700'
+  = 'block w-full rounded-[8px] py-2 text-center text-[12px] font-semibold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-sm'
 </script>
 
 <template>
   <div>
-    <h1 class="text-[18px] font-bold text-[#0a0a0a]">
+    <h1 class="text-[18px] font-bold text-[#0a0a0a] lg:text-[32px] lg:font-semibold lg:text-brand-900">
       Process a cash slip
     </h1>
-    <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+    <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
       Ask the customer for the reference code on their Cash-in or Cash-out screen.
     </p>
 
@@ -219,7 +219,7 @@ const linkCls
     >
       <label
         for="slip-code"
-        class="text-[11px] font-semibold text-[#123a63]"
+        class="text-[11px] font-semibold text-[#123a63] lg:text-sm"
       >Slip reference code</label>
       <div class="mt-1.5 flex gap-2">
         <input
@@ -233,7 +233,7 @@ const linkCls
           spellcheck="false"
           maxlength="24"
           placeholder="e.g. PKT9X2K4M8P1"
-          class="h-11.5 min-w-0 flex-1 rounded-[10px] border bg-[#f7f9fc] px-3.5 font-mono text-[15px] font-semibold uppercase tracking-[1px] text-brand-900 placeholder:font-sans placeholder:text-[12px] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700"
+          class="h-11.5 min-w-0 flex-1 rounded-[10px] border bg-[#f7f9fc] px-3.5 font-mono text-[15px] font-semibold uppercase tracking-[1px] text-brand-900 placeholder:font-sans placeholder:text-[12px] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700 lg:text-base lg:h-12"
           :class="codeError ? 'border-[#b3261e]' : 'border-[#d5dde8]'"
           :aria-invalid="codeError ? 'true' : undefined"
           :aria-describedby="codeError ? 'slip-code-error' : undefined"
@@ -241,13 +241,13 @@ const linkCls
         >
         <button
           type="submit"
-          class="flex h-11.5 shrink-0 items-center gap-1.5 rounded-[10px] bg-brand-700 px-4 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+          class="flex h-11.5 shrink-0 items-center gap-1.5 rounded-[10px] bg-brand-700 px-4 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:text-sm lg:h-12"
           :disabled="lookingUp"
           :aria-busy="lookingUp"
         >
           <UIcon
             name="i-lucide-search"
-            class="size-3.75"
+            class="size-3.75 lg:size-5"
             aria-hidden="true"
           />
           {{ lookingUp ? 'Looking…' : 'Look up' }}
@@ -257,7 +257,7 @@ const linkCls
         v-if="codeError"
         id="slip-code-error"
         role="alert"
-        class="mt-1.5 text-[10px] font-medium text-[#b3261e]"
+        class="mt-1.5 text-[10px] font-medium text-[#b3261e] lg:text-xs"
       >
         {{ codeError }}
       </p>
@@ -266,7 +266,7 @@ const linkCls
     <p
       v-if="lookupError"
       role="alert"
-      class="mt-3 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12]"
+      class="mt-3 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
     >
       {{ lookupError }}
     </p>
@@ -291,11 +291,11 @@ const linkCls
       <div role="status">
         <h2
           id="outcome-title"
-          class="mt-3 text-[17px] font-bold text-[#0a0a0a]"
+          class="mt-3 text-[17px] font-bold text-[#0a0a0a] lg:text-xl"
         >
           {{ outcomeView.title }}
         </h2>
-        <p class="mt-1 text-[12px] text-[#123a63]">
+        <p class="mt-1 text-[12px] text-[#123a63] lg:text-sm">
           {{ outcomeView.note }}
         </p>
       </div>
@@ -323,7 +323,7 @@ const linkCls
     >
       <div class="flex items-center gap-2.5">
         <div
-          class="grid size-10 shrink-0 place-items-center rounded-full"
+          class="grid size-10 shrink-0 place-items-center rounded-full lg:size-12"
           :class="isCashIn ? 'bg-[#e2f3ea] text-[#1d6b45]' : 'bg-[#fff4db] text-[#6b4300]'"
         >
           <UIcon
@@ -335,11 +335,11 @@ const linkCls
         <div class="min-w-0">
           <h2
             id="slip-title"
-            class="text-[14px] font-bold text-[#0a0a0a]"
+            class="text-[14px] font-bold text-[#0a0a0a] lg:text-base"
           >
             {{ isCashIn ? 'Cash-in: take cash' : 'Cash-out: give cash' }}
           </h2>
-          <p class="text-[28px] font-bold leading-9 text-black">
+          <p class="text-[28px] font-bold leading-9 text-black lg:text-[32px]">
             {{ amountText }}
           </p>
         </div>
@@ -351,10 +351,10 @@ const linkCls
           :key="row.label"
           class="flex min-h-10 items-center justify-between gap-3 border-b border-[#e5e9ef] last:border-b-0"
         >
-          <dt class="text-[11px] text-[#4a5b73]">
+          <dt class="text-[11px] text-[#4a5b73] lg:text-sm">
             {{ row.label }}
           </dt>
-          <dd class="text-right text-[12px] font-bold text-[#0a0a0a]">
+          <dd class="text-right text-[12px] font-bold text-[#0a0a0a] lg:text-sm">
             {{ row.value }}
           </dd>
         </div>
@@ -362,7 +362,7 @@ const linkCls
 
       <p
         v-if="canProcess"
-        class="mt-3 flex gap-2 rounded-[10px] bg-[#eef3fa] px-3 py-2.5 text-[11px] font-medium text-[#123a63]"
+        class="mt-3 flex gap-2 rounded-[10px] bg-[#eef3fa] px-3 py-2.5 text-[11px] font-medium text-[#123a63] lg:text-sm"
       >
         <UIcon
           name="i-lucide-circle-alert"
@@ -374,7 +374,7 @@ const linkCls
       <p
         v-else-if="blocked"
         role="alert"
-        class="mt-3 rounded-[10px] bg-[#fdecea] px-3 py-2.5 text-[11px] font-medium text-[#7a1a12]"
+        class="mt-3 rounded-[10px] bg-[#fdecea] px-3 py-2.5 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
       >
         {{ blocked }}
       </p>
@@ -389,7 +389,7 @@ const linkCls
     >
       <h2
         id="missing-title"
-        class="flex items-center gap-1.5 text-[14px] font-bold text-[#6b4300]"
+        class="flex items-center gap-1.5 text-[14px] font-bold text-[#6b4300] lg:text-base"
       >
         <UIcon
           name="i-lucide-triangle-alert"
@@ -398,7 +398,7 @@ const linkCls
         />
         Slip details not available
       </h2>
-      <p class="mt-1.5 text-[11px] text-[#4a5b73]">
+      <p class="mt-1.5 text-[11px] text-[#4a5b73] lg:text-sm">
         We could not load the details of <span class="font-mono font-semibold text-brand-900">{{ looked }}</span>.
         If the customer's app shows this code as pending, you can still process it: check the amount and type on their
         screen first. If the code is wrong, the server will refuse it.
@@ -414,7 +414,7 @@ const linkCls
     >
       <label
         for="slip-note"
-        class="text-[11px] font-semibold text-[#123a63]"
+        class="text-[11px] font-semibold text-[#123a63] lg:text-sm"
       >Note <span class="font-normal text-[#4a5b73]">(optional)</span></label>
       <textarea
         id="slip-note"
@@ -422,12 +422,12 @@ const linkCls
         rows="2"
         :maxlength="NOTE_MAX"
         placeholder="e.g. Cash verified at counter #1"
-        class="mt-1.5 block w-full resize-none rounded-[10px] border border-[#d5dde8] bg-[#f7f9fc] px-3 py-2 text-[12px] text-brand-900 placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700"
+        class="mt-1.5 block w-full resize-none rounded-[10px] border border-[#d5dde8] bg-[#f7f9fc] px-3 py-2 text-[12px] text-brand-900 placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700 lg:text-sm"
         aria-describedby="slip-note-count"
       />
       <p
         id="slip-note-count"
-        class="mt-0.5 text-right text-[10px] text-[#4a5b73]"
+        class="mt-0.5 text-right text-[10px] text-[#4a5b73] lg:text-xs"
       >
         {{ note.length }}/{{ NOTE_MAX }}
       </p>
@@ -443,7 +443,7 @@ const linkCls
         >
           <UIcon
             name="i-lucide-x"
-            class="size-3.75"
+            class="size-3.75 lg:size-5"
             aria-hidden="true"
           />
           Reject
@@ -455,7 +455,7 @@ const linkCls
         >
           <UIcon
             name="i-lucide-check"
-            class="size-3.75"
+            class="size-3.75 lg:size-5"
             aria-hidden="true"
           />
           Approve
@@ -471,17 +471,17 @@ const linkCls
       >
         <p
           id="confirm-title"
-          class="text-[13px] font-bold text-[#0a0a0a]"
+          class="text-[13px] font-bold text-[#0a0a0a] lg:text-sm"
         >
           {{ confirmText }}
         </p>
-        <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+        <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
           {{ confirmHint }}
         </p>
         <div class="mt-3 grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            class="flex h-10.5 items-center justify-center rounded-[10px] bg-white text-[12px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+            class="flex h-10.5 items-center justify-center rounded-[10px] bg-white text-[12px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:text-sm"
             :disabled="processing"
             @click="confirming = null"
           >
@@ -502,7 +502,7 @@ const linkCls
       <p
         v-if="processError"
         role="alert"
-        class="mt-2.5 rounded-[10px] bg-[#fdecea] px-3 py-2 text-[11px] font-medium text-[#7a1a12]"
+        class="mt-2.5 rounded-[10px] bg-[#fdecea] px-3 py-2 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
       >
         {{ processError }}
       </p>
@@ -526,7 +526,7 @@ const linkCls
     >
       <h2
         id="recent-title"
-        class="text-[12px] font-bold text-brand-900"
+        class="text-[12px] font-bold text-brand-900 lg:text-sm"
       >
         Just processed
       </h2>
@@ -537,15 +537,15 @@ const linkCls
           class="flex items-center gap-2.5 rounded-[12px] bg-white px-3 py-2"
         >
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-mono text-[11px] font-semibold text-brand-900">{{ item.reference }}</span>
-            <span class="block truncate text-[10px] text-[#4a5b73]">
+            <span class="block truncate font-mono text-[11px] font-semibold text-brand-900 lg:text-sm">{{ item.reference }}</span>
+            <span class="block truncate text-[10px] text-[#4a5b73] lg:text-xs">
               {{ item.type === 'cash-in' ? 'Cash-in' : 'Cash-out' }}<template v-if="item.customerName"> · {{ item.customerName }}</template>
             </span>
           </span>
           <span class="text-right">
-            <span class="block text-[12px] font-bold text-[#0a0a0a]">{{ formatPesoExact(item.amount) }}</span>
+            <span class="block text-[12px] font-bold text-[#0a0a0a] lg:text-sm">{{ formatPesoExact(item.amount) }}</span>
             <span
-              class="block text-[10px] font-semibold"
+              class="block text-[10px] font-semibold lg:text-xs"
               :class="item.status === 'completed' ? 'text-[#1d6b45]' : 'text-[#7a1a12]'"
             >{{ item.status === 'completed' ? 'Approved' : statusText[item.status] }}</span>
           </span>

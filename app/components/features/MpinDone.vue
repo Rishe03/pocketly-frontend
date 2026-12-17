@@ -27,7 +27,7 @@ defineProps<{ title: string, body: string, buttonLabel: string, to: string }>()
     <div class="mt-auto px-14.75 pb-10 pt-8 lg:mt-8 lg:pb-0">
       <NuxtLink
         :to="to"
-        class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99]"
+        class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
       >
         {{ buttonLabel }}
       </NuxtLink>

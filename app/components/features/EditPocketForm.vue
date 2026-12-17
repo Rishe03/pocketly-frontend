@@ -7,6 +7,7 @@ const props = defineProps<{ pocketId: string }>()
 const emit = defineEmits<{ close: [] }>()
 
 const account = useAccountStore()
+const { record } = usePocketNotes()
 const pocket = computed(() => account.getPocket(props.pocketId))
 const busy = ref(false) // a request is on its way: block a second tap
 
@@ -83,12 +84,15 @@ async function onSubmit() {
   }
   if (busy.value) return
   busy.value = true
-  const result = await account.updatePocket(pocket.value.id, { name: cleanName.value, target: target.value, lockUntil: newLock.value })
+  const before = pocket.value
+  const result = await account.updatePocket(before.id, { name: cleanName.value, target: target.value, lockUntil: newLock.value })
   busy.value = false
   if (!result.ok) {
     formError.value = result.message
     return
   }
+  // The server keeps no record of an edit, so note it on this device
+  record({ action: editAction(before, { lockUntil: newLock.value }), name: cleanName.value, amount: target.value, until: newLock.value ?? undefined, pocketId: before.id })
   emit('close')
 }
 
@@ -243,7 +247,7 @@ const errorCls = 'mt-1 pl-0.75 text-[10px] font-medium text-[#b3261e] lg:text-xs
         type="submit"
         :disabled="busy"
         :aria-busy="busy"
-        class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] px-2 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99]"
+        class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] px-2 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
       >
         {{ changed ? 'Save changes' : 'Done' }}
       </button>

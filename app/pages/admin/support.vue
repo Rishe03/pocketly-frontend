@@ -92,7 +92,7 @@ async function resolve() {
     <p
       v-if="done"
       role="status"
-      class="mt-3.5 flex items-center gap-2 rounded-[10px] bg-[#e2f3ea] px-3.5 py-2.5 text-[11px] font-medium text-[#1d6b45]"
+      class="mt-3.5 flex items-center gap-2 rounded-[10px] bg-[#e2f3ea] px-3.5 py-2.5 text-[11px] font-medium text-[#1d6b45] lg:text-sm"
     >
       <UIcon
         name="i-lucide-check"
@@ -110,7 +110,7 @@ async function resolve() {
         <label
           v-for="f in FILTERS"
           :key="f.value"
-          class="cursor-pointer rounded-full px-3.5 py-1.5 text-[11px] font-bold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700"
+          class="cursor-pointer rounded-full px-3.5 py-1.5 text-[11px] font-bold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700 lg:text-sm"
           :class="filter === f.value ? 'bg-brand-900 text-white' : 'bg-[#dde7f2] text-[#123a63]'"
         >
           <input
@@ -128,14 +128,14 @@ async function resolve() {
     <p
       v-if="error"
       role="alert"
-      class="mt-3 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12]"
+      class="mt-3 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
     >
       {{ error }}
     </p>
     <p
       v-else-if="loading && !admin.supportLoaded"
       role="status"
-      class="mt-6 text-center text-[11px] text-[#4a5b73]"
+      class="mt-6 text-center text-[11px] text-[#4a5b73] lg:text-sm"
     >
       Loading requests…
     </p>
@@ -143,10 +143,10 @@ async function resolve() {
       v-else-if="admin.supportLoaded && !shown.length"
       class="mt-3 rounded-[20px] bg-white px-4.5 py-6 text-center"
     >
-      <p class="text-[13px] font-bold text-[#0a0a0a]">
+      <p class="text-[13px] font-bold text-[#0a0a0a] lg:text-sm">
         {{ filter === 'pending' ? 'No pending requests' : 'No requests here' }}
       </p>
-      <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+      <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
         New requests from customers show up here on their own.
       </p>
     </div>
@@ -158,28 +158,28 @@ async function resolve() {
       <li
         v-for="r in shown"
         :key="r.id"
-        class="rounded-[20px] bg-white p-4"
+        class="rounded-[20px] bg-white p-4 lg:p-6"
       >
         <div class="flex flex-wrap items-center gap-1.5">
           <span
             v-if="r.kind === 'close_account'"
-            class="rounded-full bg-[#fdecea] px-2 py-0.5 text-[10px] font-bold text-[#7a1a12]"
+            class="rounded-full bg-[#fdecea] px-2 py-0.5 text-[10px] font-bold text-[#7a1a12] lg:text-xs"
           >Close account</span>
           <span
             v-else
-            class="rounded-full bg-[#dde7f2] px-2 py-0.5 text-[10px] font-bold text-[#123a63]"
+            class="rounded-full bg-[#dde7f2] px-2 py-0.5 text-[10px] font-bold text-[#123a63] lg:text-xs"
           >{{ TOPIC_LABELS[r.topic] }}</span>
           <span
-            class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+            class="rounded-full px-2 py-0.5 text-[10px] font-bold lg:text-xs"
             :class="r.status === 'pending' ? 'bg-[#fff4db] text-[#6b4300]' : 'bg-[#e2f3ea] text-[#1d6b45]'"
           >{{ r.status === 'pending' ? 'Pending' : 'Resolved' }}</span>
-          <span class="ml-auto text-[10px] text-[#4a5b73]">{{ r.ticket }} · {{ formatAuditTime(r.createdAt) }}</span>
+          <span class="ml-auto text-[10px] text-[#4a5b73] lg:text-xs">{{ r.ticket }} · {{ formatAuditTime(r.createdAt) }}</span>
         </div>
 
-        <p class="mt-2.5 text-[13px] font-bold text-[#0a0a0a]">
+        <p class="mt-2.5 text-[13px] font-bold text-[#0a0a0a] lg:text-sm">
           {{ r.customerName || 'Customer' }}
         </p>
-        <p class="text-[10px] text-[#4a5b73]">
+        <p class="text-[10px] text-[#4a5b73] lg:text-xs">
           <template v-if="r.mobile">
             {{ formatMobileFull(r.mobile) }}
           </template>
@@ -192,16 +192,16 @@ async function resolve() {
         </p>
         <p
           v-if="r.reference"
-          class="mt-1 text-[10px] text-[#4a5b73]"
+          class="mt-1 text-[10px] text-[#4a5b73] lg:text-xs"
         >
           Reference <span class="font-mono font-semibold text-brand-900">{{ r.reference }}</span>
         </p>
-        <p class="mt-2 whitespace-pre-line rounded-[12px] bg-[#f4f7fb] px-3 py-2.5 text-[11px] text-brand-900">
+        <p class="mt-2 whitespace-pre-line rounded-[12px] bg-[#f4f7fb] px-3 py-2.5 text-[11px] text-brand-900 lg:text-sm">
           {{ r.message }}
         </p>
         <p
           v-if="r.status === 'resolved'"
-          class="mt-2 text-[10px] text-[#1d6b45]"
+          class="mt-2 text-[10px] text-[#1d6b45] lg:text-xs"
         >
           Resolved{{ r.resolvedAt ? ` ${formatAuditTime(r.resolvedAt)}` : '' }}{{ r.resolutionNote ? `: ${r.resolutionNote}` : '' }}
         </p>
@@ -213,14 +213,14 @@ async function resolve() {
           <NuxtLink
             v-if="r.accountId"
             :to="{ path: '/admin/accounts', query: { id: r.accountId } }"
-            class="flex h-8.5 items-center rounded-full bg-[#e3e9f4] px-3.5 text-[11px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            class="flex h-8.5 items-center rounded-full bg-[#e3e9f4] px-3.5 text-[11px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-sm"
           >
             {{ r.kind === 'close_account' ? 'Open account to close it' : 'Open account' }}<span class="sr-only">: {{ r.customerName || 'customer' }}</span>
           </NuxtLink>
           <button
             v-if="r.status === 'pending'"
             type="button"
-            class="flex h-8.5 items-center rounded-full bg-brand-700 px-3.5 text-[11px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            class="flex h-8.5 items-center rounded-full bg-brand-700 px-3.5 text-[11px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-sm"
             @click="open(r)"
           >
             Mark resolved<span class="sr-only">: {{ r.ticket }}</span>
@@ -238,22 +238,22 @@ async function resolve() {
         class="px-7 pb-7 pt-7"
         @submit.prevent="resolve"
       >
-        <h2 class="text-[15px] font-semibold text-brand-900">
+        <h2 class="text-[15px] font-semibold text-brand-900 lg:text-base">
           Mark {{ target.ticket }} resolved
         </h2>
-        <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+        <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
           {{ target.customerName || 'The customer' }} sees that the request is resolved, with your note.
         </p>
         <p
           v-if="target.kind === 'close_account'"
-          class="mt-3 rounded-[10px] bg-[#fff4db] px-3 py-2 text-[11px] font-medium text-[#6b4300]"
+          class="mt-3 rounded-[10px] bg-[#fff4db] px-3 py-2 text-[11px] font-medium text-[#6b4300] lg:text-sm"
         >
           Close the account first on Customer accounts (after the customer has taken out their money), then resolve this request.
         </p>
 
         <label
           for="resolution-note"
-          class="mt-4 block text-[11px] font-semibold text-[#123a63]"
+          class="mt-4 block text-[11px] font-semibold text-[#123a63] lg:text-sm"
         >Note to the customer (optional)</label>
         <textarea
           id="resolution-note"
@@ -261,12 +261,12 @@ async function resolve() {
           rows="3"
           :maxlength="RESOLUTION_MAX"
           placeholder="e.g. Your account is closed. Thank you for using Pocketly."
-          class="mt-1.5 w-full resize-none rounded-[10px] border border-[#d5dde8] bg-[#f7f9fc] px-3.5 py-2.5 text-[12px] text-brand-900 placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700"
+          class="mt-1.5 w-full resize-none rounded-[10px] border border-[#d5dde8] bg-[#f7f9fc] px-3.5 py-2.5 text-[12px] text-brand-900 placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700 lg:text-sm"
           aria-describedby="resolution-count"
         />
         <p
           id="resolution-count"
-          class="mt-1 text-right text-[10px] text-[#4a5b73]"
+          class="mt-1 text-right text-[10px] text-[#4a5b73] lg:text-xs"
         >
           {{ note.length }}/{{ RESOLUTION_MAX }}
         </p>
@@ -274,7 +274,7 @@ async function resolve() {
         <p
           v-if="sheetError"
           role="alert"
-          class="mt-2 rounded-[10px] bg-[#fdecea] px-3 py-2 text-[11px] font-medium text-[#7a1a12]"
+          class="mt-2 rounded-[10px] bg-[#fdecea] px-3 py-2 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
         >
           {{ sheetError }}
         </p>
@@ -283,7 +283,7 @@ async function resolve() {
           <button
             type="button"
             :disabled="saving"
-            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#e3e9f4] text-[12px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#e3e9f4] text-[12px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:text-sm lg:h-12"
             @click="sheetOpen = false"
           >
             Cancel
@@ -292,7 +292,7 @@ async function resolve() {
             type="submit"
             :disabled="saving"
             :aria-busy="saving"
-            class="flex h-11.5 items-center justify-center rounded-[10px] bg-brand-700 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50"
+            class="flex h-11.5 items-center justify-center rounded-[10px] bg-brand-700 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50 lg:text-sm lg:h-12"
           >
             {{ saving ? 'Saving…' : 'Mark resolved' }}
           </button>

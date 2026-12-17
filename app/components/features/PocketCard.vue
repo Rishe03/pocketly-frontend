@@ -13,7 +13,7 @@ const percent = computed(() =>
 
 <template>
   <article
-    class="relative flex h-full min-h-34.75 flex-col rounded-[15px] bg-white pb-2.5 pl-4 pr-2.75 pt-4 shadow-[0_4px_15px_rgba(0,0,0,0.25)] has-focus-visible:ring-2 has-focus-visible:ring-brand-700/40"
+    class="relative flex h-full min-h-34.75 flex-col rounded-[15px] bg-white pb-2.5 pl-4 pr-2.75 pt-4 shadow-[0_4px_15px_rgba(0,0,0,0.25)] motion-safe:transition-[box-shadow,scale] motion-safe:duration-160 motion-safe:ease-out hover:shadow-[0_8px_22px_rgba(0,0,0,0.3)] motion-safe:has-[a:active]:scale-[0.98] has-focus-visible:ring-2 has-focus-visible:ring-brand-700/40"
   >
     <div class="flex items-start justify-between gap-2">
       <div class="min-w-0">

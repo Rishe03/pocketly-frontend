@@ -88,7 +88,7 @@ async function save() {
   sheetOpen.value = false
 }
 
-const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] bg-[#f7f9fc] px-3.5 text-[13px] text-brand-900 placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700'
+const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] bg-[#f7f9fc] px-3.5 text-[13px] text-brand-900 placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700 lg:text-sm lg:h-12'
 </script>
 
 <template>
@@ -105,7 +105,7 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
 
     <button
       type="button"
-      class="mt-4 flex h-11.5 w-full items-center justify-center gap-1.5 rounded-[10px] bg-brand-700 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:w-auto lg:px-5"
+      class="mt-4 flex h-11.5 w-full items-center justify-center gap-1.5 rounded-[10px] bg-brand-700 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:w-auto lg:px-5 lg:text-sm lg:h-12"
       @click="openAdd"
     >
       <UIcon
@@ -119,7 +119,7 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
     <p
       v-if="done"
       role="status"
-      class="mt-3.5 flex items-center gap-2 rounded-[10px] bg-[#e2f3ea] px-3.5 py-2.5 text-[11px] font-medium text-[#1d6b45]"
+      class="mt-3.5 flex items-center gap-2 rounded-[10px] bg-[#e2f3ea] px-3.5 py-2.5 text-[11px] font-medium text-[#1d6b45] lg:text-sm"
     >
       <UIcon
         name="i-lucide-check"
@@ -131,7 +131,7 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
     <p
       v-if="error"
       role="alert"
-      class="mt-3.5 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12]"
+      class="mt-3.5 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
     >
       {{ error }}
     </p>
@@ -139,7 +139,7 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
     <p
       v-if="loading && !admin.banksLoaded"
       role="status"
-      class="mt-6 text-center text-[11px] text-[#4a5b73]"
+      class="mt-6 text-center text-[11px] text-[#4a5b73] lg:text-sm"
     >
       Loading banks…
     </p>
@@ -147,10 +147,10 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
       v-else-if="admin.banksLoaded && !admin.banks.length"
       class="mt-4 rounded-[20px] bg-white px-4.5 py-6 text-center"
     >
-      <p class="text-[13px] font-bold text-[#0a0a0a]">
+      <p class="text-[13px] font-bold text-[#0a0a0a] lg:text-sm">
         No partner banks yet
       </p>
-      <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+      <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
         Add one so customers can use Bank Transfer.
       </p>
     </div>
@@ -176,10 +176,10 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
         </span>
         <span class="min-w-0 flex-1">
           <span
-            class="block truncate text-[12px] font-semibold"
+            class="block truncate text-[12px] font-semibold lg:text-sm"
             :class="bank.online ? 'text-[#0a0a0a]' : 'text-[#4a5b73]'"
           >{{ bank.name }}</span>
-          <span class="block truncate text-[10px] text-[#4a5b73]">
+          <span class="block truncate text-[10px] text-[#4a5b73] lg:text-xs">
             <span class="font-mono">{{ bank.code }}</span> · Fee {{ formatPeso(bank.fee) }} · {{ bank.online ? 'On' : 'Off' }}
           </span>
         </span>
@@ -214,13 +214,13 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
         novalidate
         @submit.prevent="save"
       >
-        <h2 class="text-[15px] font-semibold text-brand-900">
+        <h2 class="text-[15px] font-semibold text-brand-900 lg:text-base">
           {{ editing ? `Edit ${editing.name}` : 'Add partner bank' }}
         </h2>
 
         <label
           for="bank-name"
-          class="mt-4 block text-[11px] font-semibold text-[#123a63]"
+          class="mt-4 block text-[11px] font-semibold text-[#123a63] lg:text-sm"
         >Bank name</label>
         <input
           id="bank-name"
@@ -235,7 +235,7 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
 
         <label
           for="bank-code"
-          class="mt-3 block text-[11px] font-semibold text-[#123a63]"
+          class="mt-3 block text-[11px] font-semibold text-[#123a63] lg:text-sm"
         >Routing code</label>
         <input
           id="bank-code"
@@ -253,14 +253,14 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
         >
         <p
           id="bank-code-hint"
-          class="mt-1 text-[10px] text-[#4a5b73]"
+          class="mt-1 text-[10px] text-[#4a5b73] lg:text-xs"
         >
           {{ editing ? 'The code cannot be changed.' : '2 to 10 letters or digits. It cannot be changed later.' }}
         </p>
 
         <label
           for="bank-fee"
-          class="mt-3 block text-[11px] font-semibold text-[#123a63]"
+          class="mt-3 block text-[11px] font-semibold text-[#123a63] lg:text-sm"
         >Transfer fee (₱)</label>
         <input
           id="bank-fee"
@@ -277,7 +277,7 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
           v-if="!editing"
           class="mt-4 flex items-center justify-between gap-3"
         >
-          <span class="text-[11px] font-semibold text-[#123a63]">Customers can use it now</span>
+          <span class="text-[11px] font-semibold text-[#123a63] lg:text-sm">Customers can use it now</span>
           <UiToggleSwitch
             v-model="active"
             label="Customers can use it now"
@@ -287,7 +287,7 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
         <p
           v-if="formError"
           role="alert"
-          class="mt-4 rounded-[10px] bg-[#fdecea] px-3 py-2 text-[11px] font-medium text-[#7a1a12]"
+          class="mt-4 rounded-[10px] bg-[#fdecea] px-3 py-2 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
         >
           {{ formError }}
         </p>
@@ -296,7 +296,7 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
           <button
             type="button"
             :disabled="saving"
-            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#e3e9f4] text-[12px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#e3e9f4] text-[12px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:text-sm lg:h-12"
             @click="sheetOpen = false"
           >
             Cancel
@@ -305,7 +305,7 @@ const inputClass = 'mt-1.5 h-11.5 w-full rounded-[10px] border border-[#d5dde8] 
             type="submit"
             :disabled="saving"
             :aria-busy="saving"
-            class="flex h-11.5 items-center justify-center rounded-[10px] bg-brand-700 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+            class="flex h-11.5 items-center justify-center rounded-[10px] bg-brand-700 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:text-sm lg:h-12"
           >
             {{ saving ? 'Saving…' : editing ? 'Save' : 'Add bank' }}
           </button>

@@ -61,7 +61,7 @@ const tone = (e: AuditEntry) => /LOCK|FAIL|DENIED|FROZEN|FREEZE|CLOSE|REJECT/.te
 const showEntity = (e: AuditEntry) => !!e.entity && !e.action.includes(e.entity.toUpperCase())
 const isAccount = (e: AuditEntry) => e.entityId && /^account/i.test(e.entity ?? '')
 
-const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[#f7f9fc] px-3 text-[12px] text-brand-900 focus:outline-2 focus:outline-offset-1 focus:outline-brand-700'
+const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[#f7f9fc] px-3 text-[12px] text-brand-900 focus:outline-2 focus:outline-offset-1 focus:outline-brand-700 lg:text-sm'
 </script>
 
 <template>
@@ -77,7 +77,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
     </FeaturesAdminHeader>
 
     <form
-      class="mt-4 rounded-[20px] bg-white p-4"
+      class="mt-4 rounded-[20px] bg-white p-4 lg:p-6"
       novalidate
       aria-label="Filter the audit log"
       @submit.prevent="apply"
@@ -86,7 +86,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
         <div>
           <label
             for="audit-action"
-            class="text-[11px] font-semibold text-[#123a63]"
+            class="text-[11px] font-semibold text-[#123a63] lg:text-sm"
           >Action</label>
           <input
             id="audit-action"
@@ -110,7 +110,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
         <div>
           <label
             for="audit-entity"
-            class="text-[11px] font-semibold text-[#123a63]"
+            class="text-[11px] font-semibold text-[#123a63] lg:text-sm"
           >About</label>
           <select
             id="audit-entity"
@@ -129,7 +129,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
         <div>
           <label
             for="audit-from"
-            class="text-[11px] font-semibold text-[#123a63]"
+            class="text-[11px] font-semibold text-[#123a63] lg:text-sm"
           >From</label>
           <input
             id="audit-from"
@@ -141,7 +141,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
         <div>
           <label
             for="audit-to"
-            class="text-[11px] font-semibold text-[#123a63]"
+            class="text-[11px] font-semibold text-[#123a63] lg:text-sm"
           >To</label>
           <input
             id="audit-to"
@@ -157,7 +157,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
         v-if="dateError"
         id="audit-date-error"
         role="alert"
-        class="mt-2 text-[10px] font-medium text-[#7a1a12]"
+        class="mt-2 text-[10px] font-medium text-[#7a1a12] lg:text-xs"
       >
         {{ dateError }}
       </p>
@@ -165,7 +165,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
         <button
           type="button"
           :disabled="!filtered && !action && !entity && !from && !to"
-          class="h-10 flex-1 rounded-[10px] bg-[#e3e9f4] text-[12px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50 lg:flex-none lg:px-5"
+          class="h-10 flex-1 rounded-[10px] bg-[#e3e9f4] text-[12px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50 lg:flex-none lg:px-5 lg:text-sm"
           @click="reset"
         >
           Clear
@@ -173,7 +173,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
         <button
           type="submit"
           :disabled="loading || !!dateError"
-          class="h-10 flex-1 rounded-[10px] bg-brand-700 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:flex-none lg:px-5"
+          class="h-10 flex-1 rounded-[10px] bg-brand-700 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:flex-none lg:px-5 lg:text-sm"
         >
           Show events
         </button>
@@ -183,14 +183,14 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
     <p
       v-if="error"
       role="alert"
-      class="mt-3.5 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12]"
+      class="mt-3.5 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
     >
       {{ error }}
     </p>
     <p
       v-else-if="loading && !admin.auditLoaded"
       role="status"
-      class="mt-6 text-center text-[11px] text-[#4a5b73]"
+      class="mt-6 text-center text-[11px] text-[#4a5b73] lg:text-sm"
     >
       Loading events…
     </p>
@@ -198,17 +198,17 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
       v-else-if="admin.auditLoaded && !admin.audit.length"
       class="mt-4 rounded-[20px] bg-white px-4.5 py-6 text-center"
     >
-      <p class="text-[13px] font-bold text-[#0a0a0a]">
+      <p class="text-[13px] font-bold text-[#0a0a0a] lg:text-sm">
         No events
       </p>
-      <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+      <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
         {{ filtered ? 'Nothing matches these filters. Try a wider date range.' : 'Events appear here as people use Pocketly.' }}
       </p>
     </div>
 
     <template v-else-if="admin.audit.length">
       <p
-        class="mt-3.5 text-[10px] text-[#4a5b73]"
+        class="mt-3.5 text-[10px] text-[#4a5b73] lg:text-xs"
         role="status"
       >
         Page {{ admin.auditPage }}<template v-if="admin.auditTotal !== undefined">
@@ -227,28 +227,28 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
         >
           <div class="flex items-start gap-2">
             <span
-              class="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+              class="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold lg:text-xs"
               :class="tone(e)"
             >{{ e.action }}</span>
-            <span class="ml-auto shrink-0 text-[10px] text-[#4a5b73]">
+            <span class="ml-auto shrink-0 text-[10px] text-[#4a5b73] lg:text-xs">
               <time
                 v-if="e.createdAt"
                 :datetime="e.createdAt"
               >{{ formatAuditTime(e.createdAt) }}</time>
             </span>
           </div>
-          <p class="mt-1.5 text-[12px] font-semibold text-[#0a0a0a]">
+          <p class="mt-1.5 text-[12px] font-semibold text-[#0a0a0a] lg:text-sm">
             {{ humanize(e.action) }}<template v-if="showEntity(e)">
               <span class="font-normal text-[#4a5b73]"> · {{ humanize(e.entity!) }}</span>
             </template>
           </p>
           <p
             v-if="e.details"
-            class="mt-0.5 break-words text-[11px] text-[#123a63]"
+            class="mt-0.5 break-words text-[11px] text-[#123a63] lg:text-sm"
           >
             {{ e.details }}
           </p>
-          <p class="mt-1 break-all text-[10px] text-[#4a5b73]">
+          <p class="mt-1 break-all text-[10px] text-[#4a5b73] lg:text-xs">
             <template v-if="e.actor">
               By {{ e.actor }}
             </template>
@@ -262,7 +262,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
           <NuxtLink
             v-if="isAccount(e)"
             :to="{ path: '/admin/accounts', query: { id: e.entityId } }"
-            class="mt-1.5 inline-flex min-h-7 items-center gap-1 rounded-[8px] text-[11px] font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            class="mt-1.5 inline-flex min-h-7 items-center gap-1 rounded-[8px] text-[11px] font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-sm"
           >
             Open this account
             <UIcon
@@ -281,7 +281,7 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
         <button
           type="button"
           :disabled="loading || admin.auditPage <= 1"
-          class="flex h-9.5 items-center gap-1 rounded-full bg-white px-3.5 text-[11px] font-bold text-brand-900 hover:bg-[#f7f9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-40"
+          class="flex h-9.5 items-center gap-1 rounded-full bg-white px-3.5 text-[11px] font-bold text-brand-900 hover:bg-[#f7f9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-40 lg:text-sm"
           @click="load(admin.auditPage - 1)"
         >
           <UIcon
@@ -291,11 +291,11 @@ const fieldClass = 'mt-1 h-10 w-full rounded-[10px] border border-[#d5dde8] bg-[
           />
           Newer
         </button>
-        <span class="text-[11px] text-[#4a5b73]">Page {{ admin.auditPage }}</span>
+        <span class="text-[11px] text-[#4a5b73] lg:text-sm">Page {{ admin.auditPage }}</span>
         <button
           type="button"
           :disabled="loading || !admin.auditHasMore"
-          class="flex h-9.5 items-center gap-1 rounded-full bg-white px-3.5 text-[11px] font-bold text-brand-900 hover:bg-[#f7f9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-40"
+          class="flex h-9.5 items-center gap-1 rounded-full bg-white px-3.5 text-[11px] font-bold text-brand-900 hover:bg-[#f7f9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-40 lg:text-sm"
           @click="load(admin.auditPage + 1)"
         >
           Older

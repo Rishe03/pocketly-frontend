@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useAccountStore } from '~/stores/account'
 import type { AppNotification } from '~/types/models'
+import type { PocketEvent } from '~/utils/pocketActivity'
 
 // Every notification from the server, newest first, with the app's own reminders on top.
 // Tapping one marks it read and opens the slip, pocket or page it is about, or its detail page
@@ -29,22 +30,31 @@ const filters: { id: Filter, label: string }[] = [
   { id: 'pockets', label: 'Pockets' }
 ]
 
-const shown = computed(() =>
-  filter.value === 'all'
-    ? account.notifications
-    : account.notifications.filter(n => n.group === filter.value)
-)
+// Pocket history rows and the per-device notes (created, edited, locked, deleted) sit with the
+// server's notifications in All and Pockets (utils/pocketActivity.ts)
+const { notes } = usePocketNotes()
+const pocketEvents = computed(() => pocketActivity(account.transactions, notes.value))
+const shown = computed(() => notificationFeed(filter.value, account.notifications, pocketEvents.value))
+
+async function openEvent(e: PocketEvent) {
+  const exists = e.pocketId && account.getPocket(e.pocketId)
+  await navigateTo(exists ? `/pockets/${encodeURIComponent(e.pocketId!)}` : '/pockets')
+}
 
 const sections = computed(() => {
   const today = todayISO()
   return [
-    { label: 'TODAY', items: shown.value.filter(n => n.at.slice(0, 10) === today) },
-    { label: 'Earlier', items: shown.value.filter(n => n.at.slice(0, 10) !== today) }
+    { label: 'TODAY', items: shown.value.filter(item => item.at.slice(0, 10) === today) },
+    { label: 'Earlier', items: shown.value.filter(item => item.at.slice(0, 10) !== today) }
   ].filter(section => section.items.length > 0)
 })
 
 const iconStyle = NOTIFICATION_ICONS
 const shownReminders = computed(() => (filter.value === 'money' ? [] : reminders.list.value))
+// Unread reminders keep the amber card; once read (tapped, hidden from a banner, Mark all read) they
+// move to a white card like the other read notifications
+const unreadReminders = computed(() => shownReminders.value.filter(r => reminderTone(r) === 'unread'))
+const readReminders = computed(() => shownReminders.value.filter(r => reminderTone(r) === 'read'))
 </script>
 
 <template>
@@ -99,9 +109,14 @@ const shownReminders = computed(() => (filter.value === 'money' ? [] : reminders
       >
         Reminders
       </h2>
-      <ul class="mx-5.5 mt-4.5 rounded-[25px] bg-[#fff4db] pl-5.5 pr-3.75">
+      <!-- Unread: amber -->
+      <ul
+        v-if="unreadReminders.length"
+        class="mx-5.5 mt-4.5 rounded-[25px] bg-[#fff4db] pl-5.5 pr-3.75"
+        data-testid="reminders-unread"
+      >
         <li
-          v-for="r in shownReminders"
+          v-for="r in unreadReminders"
           :key="r.id"
         >
           <NuxtLink
@@ -126,14 +141,47 @@ const shownReminders = computed(() => (filter.value === 'money' ? [] : reminders
             <span class="flex shrink-0 items-center gap-1 self-center text-[10px] font-bold">
               <span class="underline">View</span>
               <span
-                class="size-2 rounded-full"
-                :class="r.read ? '' : 'bg-brand-700'"
+                class="size-2 rounded-full bg-brand-700"
                 aria-hidden="true"
               />
-              <span
-                v-if="!r.read"
-                class="sr-only"
-              >Unread</span>
+              <span class="sr-only">Unread</span>
+            </span>
+          </NuxtLink>
+        </li>
+      </ul>
+
+      <!-- Read: white, like the other read notifications -->
+      <ul
+        v-if="readReminders.length"
+        class="mx-5.5 rounded-[25px] bg-white pl-5.5 pr-3.75"
+        :class="unreadReminders.length ? 'mt-3' : 'mt-4.5'"
+        data-testid="reminders-read"
+      >
+        <li
+          v-for="r in readReminders"
+          :key="r.id"
+          class="border-b border-[#e5e9ef] last:border-b-0"
+        >
+          <NuxtLink
+            :to="r.to"
+            class="flex w-full items-start gap-3.25 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          >
+            <span
+              class="grid size-9 shrink-0 place-items-center"
+              :class="iconStyle.reminder.cls"
+            >
+              <UIcon
+                :name="iconStyle.reminder.icon"
+                class="size-4.25"
+                aria-hidden="true"
+              />
+            </span>
+            <span class="min-w-0 flex-1 text-[10px] text-black/80">
+              <span class="block font-bold">{{ r.title }}</span>
+              <span class="block">{{ r.body }}</span>
+            </span>
+            <span class="flex shrink-0 items-center gap-1 self-center text-[10px] font-bold text-black/80">
+              <span class="underline">View</span>
             </span>
           </NuxtLink>
         </li>
@@ -150,38 +198,39 @@ const shownReminders = computed(() => (filter.value === 'money' ? [] : reminders
       </h2>
       <ul class="mx-5.5 mt-4.5 rounded-[25px] bg-white pl-5.5 pr-3.75">
         <li
-          v-for="n in section.items"
-          :key="n.id"
+          v-for="item in section.items"
+          :key="item.type === 'notification' ? item.n.id : item.e.key"
           class="border-b border-[#e5e9ef] last:border-b-0"
         >
           <button
             type="button"
             class="flex w-full items-start gap-3.25 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-            @click="go(n)"
+            :data-testid="item.type === 'event' ? 'pocket-event' : undefined"
+            @click="item.type === 'notification' ? go(item.n) : openEvent(item.e)"
           >
             <span
               class="grid size-9 shrink-0 place-items-center"
-              :class="iconStyle[n.icon].cls"
+              :class="iconStyle[item.type === 'notification' ? item.n.icon : item.e.icon].cls"
             >
               <UIcon
-                :name="iconStyle[n.icon].icon"
+                :name="iconStyle[item.type === 'notification' ? item.n.icon : item.e.icon].icon"
                 class="size-4.25"
                 aria-hidden="true"
               />
             </span>
             <span class="min-w-0 flex-1 text-[10px] text-black/80">
-              <span class="block font-bold">{{ n.title }}</span>
-              <span class="block">{{ n.body }}</span>
+              <span class="block font-bold">{{ item.type === 'notification' ? item.n.title : item.e.title }}</span>
+              <span class="block">{{ item.type === 'notification' ? item.n.body : item.e.body }}</span>
             </span>
             <span class="flex shrink-0 items-center gap-1 text-[10px] font-medium text-black/80">
-              {{ formatNotificationTime(n.at) }}
+              {{ formatNotificationTime(item.at) }}
               <span
                 class="size-2 rounded-full"
-                :class="n.read ? '' : 'bg-brand-700'"
+                :class="item.type === 'notification' && !item.n.read ? 'bg-brand-700' : ''"
                 aria-hidden="true"
               />
               <span
-                v-if="!n.read"
+                v-if="item.type === 'notification' && !item.n.read"
                 class="sr-only"
               >Unread</span>
             </span>

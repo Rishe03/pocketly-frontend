@@ -107,7 +107,7 @@ const pill = (s?: AccountStatus) => ({
     <p
       v-if="done"
       role="status"
-      class="mt-3.5 flex items-center gap-2 rounded-[10px] bg-[#e2f3ea] px-3.5 py-2.5 text-[11px] font-medium text-[#1d6b45]"
+      class="mt-3.5 flex items-center gap-2 rounded-[10px] bg-[#e2f3ea] px-3.5 py-2.5 text-[11px] font-medium text-[#1d6b45] lg:text-sm"
     >
       <UIcon
         name="i-lucide-check"
@@ -118,13 +118,13 @@ const pill = (s?: AccountStatus) => ({
     </p>
 
     <form
-      class="mt-4 rounded-[20px] bg-white p-4"
+      class="mt-4 rounded-[20px] bg-white p-4 lg:p-6"
       novalidate
       @submit.prevent="openById"
     >
       <label
         for="account-id"
-        class="text-[11px] font-semibold text-[#123a63]"
+        class="text-[11px] font-semibold text-[#123a63] lg:text-sm"
       >Open an account by its ID</label>
       <div class="mt-1.5 flex gap-2">
         <input
@@ -135,7 +135,7 @@ const pill = (s?: AccountStatus) => ({
           spellcheck="false"
           maxlength="40"
           placeholder="e.g. 3f2b8c1e-9d4a-4b6e-…"
-          class="h-11.5 min-w-0 flex-1 rounded-[10px] border bg-[#f7f9fc] px-3.5 font-mono text-[12px] text-brand-900 placeholder:font-sans placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700"
+          class="h-11.5 min-w-0 flex-1 rounded-[10px] border bg-[#f7f9fc] px-3.5 font-mono text-[12px] text-brand-900 placeholder:font-sans placeholder:text-[#8a97a8] focus:outline-2 focus:outline-offset-1 focus:outline-brand-700 lg:text-sm lg:h-12"
           :class="idError ? 'border-[#b3261e]' : 'border-[#d5dde8]'"
           :aria-invalid="idError ? 'true' : undefined"
           aria-describedby="account-id-hint"
@@ -143,7 +143,7 @@ const pill = (s?: AccountStatus) => ({
         >
         <button
           type="submit"
-          class="flex h-11.5 shrink-0 items-center gap-1.5 rounded-[10px] bg-brand-700 px-4 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          class="flex h-11.5 shrink-0 items-center gap-1.5 rounded-[10px] bg-brand-700 px-4 text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-sm lg:h-12"
         >
           Open
         </button>
@@ -152,34 +152,34 @@ const pill = (s?: AccountStatus) => ({
         v-if="idError"
         id="account-id-hint"
         role="alert"
-        class="mt-1.5 text-[10px] font-medium text-[#7a1a12]"
+        class="mt-1.5 text-[10px] font-medium text-[#7a1a12] lg:text-xs"
       >
         {{ idError }}
       </p>
       <p
         v-else
         id="account-id-hint"
-        class="mt-1.5 text-[10px] text-[#4a5b73]"
+        class="mt-1.5 text-[10px] text-[#4a5b73] lg:text-xs"
       >
         Account IDs appear in the audit log. Customers on recent slips are listed below.
       </p>
     </form>
 
-    <h2 class="mt-5 text-[12px] font-bold uppercase tracking-[0.5px] text-[#4a5b73]">
+    <h2 class="mt-5 text-[12px] font-bold uppercase tracking-[0.5px] text-[#4a5b73] lg:text-sm">
       From recent cash slips
     </h2>
 
     <p
       v-if="error"
       role="alert"
-      class="mt-2 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12]"
+      class="mt-2 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
     >
       {{ error }}
     </p>
     <p
       v-else-if="loading && !admin.accountsLoaded"
       role="status"
-      class="mt-6 text-center text-[11px] text-[#4a5b73]"
+      class="mt-6 text-center text-[11px] text-[#4a5b73] lg:text-sm"
     >
       Loading accounts…
     </p>
@@ -187,10 +187,10 @@ const pill = (s?: AccountStatus) => ({
       v-else-if="admin.accountsLoaded && !admin.accounts.length"
       class="mt-2 rounded-[20px] bg-white px-4.5 py-6 text-center"
     >
-      <p class="text-[13px] font-bold text-[#0a0a0a]">
+      <p class="text-[13px] font-bold text-[#0a0a0a] lg:text-sm">
         No accounts yet
       </p>
-      <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+      <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
         Customers appear here once they make a cash-in or cash-out slip.
       </p>
     </div>
@@ -204,23 +204,23 @@ const pill = (s?: AccountStatus) => ({
         :key="account.id"
         class="flex items-center gap-3 rounded-[16px] bg-white px-3.5 py-3"
       >
-        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-[#dde7f2] text-[12px] font-bold text-brand-700">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-[#dde7f2] text-[12px] font-bold text-brand-700 lg:text-sm">
           {{ (account.customerName || '?').charAt(0).toUpperCase() }}
         </span>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-[12px] font-semibold text-[#0a0a0a]">{{ account.customerName || 'Customer' }}</span>
-          <span class="block truncate text-[10px] text-[#4a5b73]">
+          <span class="block truncate text-[12px] font-semibold text-[#0a0a0a] lg:text-sm">{{ account.customerName || 'Customer' }}</span>
+          <span class="block truncate text-[10px] text-[#4a5b73] lg:text-xs">
             {{ account.accountNumber ? formatAccountNumber(account.accountNumber) : account.id }}
           </span>
         </span>
         <span
           v-if="account.status"
-          class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+          class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold lg:text-xs"
           :class="pill(account.status)"
         >{{ statusLabel(account.status) }}</span>
         <button
           type="button"
-          class="h-8.5 shrink-0 rounded-full bg-[#e3e9f4] px-3 text-[11px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          class="h-8.5 shrink-0 rounded-full bg-[#e3e9f4] px-3 text-[11px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:text-sm"
           :aria-label="`Change status of ${account.customerName || account.id}`"
           @click="open(account)"
         >
@@ -238,21 +238,21 @@ const pill = (s?: AccountStatus) => ({
         class="px-7 pb-7 pt-7"
         @submit.prevent="save"
       >
-        <h2 class="text-[15px] font-semibold text-brand-900">
+        <h2 class="text-[15px] font-semibold text-brand-900 lg:text-base">
           {{ target.customerName || 'Customer account' }}
         </h2>
-        <p class="mt-0.5 break-all text-[11px] text-[#4a5b73]">
+        <p class="mt-0.5 break-all text-[11px] text-[#4a5b73] lg:text-sm">
           <template v-if="target.accountNumber">
             Account {{ formatAccountNumber(target.accountNumber) }} ·
           </template>
           ID {{ target.id }}
         </p>
-        <p class="mt-1 text-[11px] text-[#123a63]">
+        <p class="mt-1 text-[11px] text-[#123a63] lg:text-sm">
           Status now: <strong>{{ target.status ? statusLabel(target.status) : 'not shown by the server' }}</strong>
         </p>
 
         <fieldset class="mt-4">
-          <legend class="text-[11px] font-semibold text-[#123a63]">
+          <legend class="text-[11px] font-semibold text-[#123a63] lg:text-sm">
             Change it to
           </legend>
           <div class="mt-1.5 flex flex-col gap-2">
@@ -276,8 +276,8 @@ const pill = (s?: AccountStatus) => ({
                 aria-hidden="true"
               />
               <span class="min-w-0 flex-1">
-                <span class="block text-[12px] font-bold text-[#0a0a0a]">{{ statusLabel(o.value) }}</span>
-                <span class="block text-[10px] text-[#4a5b73]">{{ o.text }}</span>
+                <span class="block text-[12px] font-bold text-[#0a0a0a] lg:text-sm">{{ statusLabel(o.value) }}</span>
+                <span class="block text-[10px] text-[#4a5b73] lg:text-xs">{{ o.text }}</span>
               </span>
               <UIcon
                 v-if="choice === o.value"
@@ -291,14 +291,14 @@ const pill = (s?: AccountStatus) => ({
 
         <p
           v-if="choice === 'closed'"
-          class="mt-3 rounded-[10px] bg-[#fff4db] px-3 py-2 text-[11px] font-medium text-[#6b4300]"
+          class="mt-3 rounded-[10px] bg-[#fff4db] px-3 py-2 text-[11px] font-medium text-[#6b4300] lg:text-sm"
         >
           Make sure the customer has taken out their money first. The change is saved in the audit log.
         </p>
         <p
           v-if="sheetError"
           role="alert"
-          class="mt-3 rounded-[10px] bg-[#fdecea] px-3 py-2 text-[11px] font-medium text-[#7a1a12]"
+          class="mt-3 rounded-[10px] bg-[#fdecea] px-3 py-2 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
         >
           {{ sheetError }}
         </p>
@@ -307,7 +307,7 @@ const pill = (s?: AccountStatus) => ({
           <button
             type="button"
             :disabled="saving"
-            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#e3e9f4] text-[12px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#e3e9f4] text-[12px] font-bold text-brand-900 hover:bg-[#d6dfee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:text-sm lg:h-12"
             @click="sheetOpen = false"
           >
             Cancel
@@ -316,7 +316,7 @@ const pill = (s?: AccountStatus) => ({
             type="submit"
             :disabled="!choice || saving"
             :aria-busy="saving"
-            class="flex h-11.5 items-center justify-center rounded-[10px] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
+            class="flex h-11.5 items-center justify-center rounded-[10px] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 lg:text-sm lg:h-12"
             :class="choice === 'closed' ? 'bg-[#b3261e] focus-visible:outline-[#b3261e]' : 'bg-brand-700 focus-visible:outline-brand-700'"
           >
             {{ saving ? 'Saving…' : confirmText }}

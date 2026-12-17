@@ -248,7 +248,7 @@ const errorCls = 'mt-1.25 pl-0.75 text-[10px] font-medium text-[#b3261e] lg:text
       <!-- Submit -->
       <button
         type="submit"
-        class="mx-auto mt-auto h-11.5 w-full max-w-69.25 rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99] lg:mt-10 lg:h-12 lg:text-sm"
+        class="mx-auto mt-auto h-11.5 w-full max-w-69.25 rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:mt-10 lg:h-12 lg:text-sm"
       >
         Continue
       </button>

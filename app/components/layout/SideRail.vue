@@ -16,8 +16,8 @@ const { items, isActive } = useNavItems()
         v-for="item in items"
         :key="item.to"
         :to="item.to"
-        class="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm hover:bg-brand-50"
-        :class="isActive(item.to) ? 'bg-brand-100 font-semibold text-brand-700' : 'font-medium text-muted-text'"
+        class="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm motion-safe:transition-colors motion-safe:duration-160 motion-safe:ease-out"
+        :class="isActive(item.to) ? 'bg-brand-100 font-semibold text-brand-700' : 'font-medium text-muted-text hover:bg-brand-50 hover:text-brand-900'"
         :aria-current="isActive(item.to) ? 'page' : undefined"
       >
         <UIcon

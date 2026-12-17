@@ -31,6 +31,7 @@ const deleting = ref(false)
 const deleteError = ref('')
 const canDelete = computed(() => pocket.value?.saved === 0)
 const { setGoalDate } = useGoalDates()
+const { record } = usePocketNotes()
 
 function openDelete() {
   deleteError.value = ''
@@ -49,6 +50,7 @@ async function confirmDelete() {
     return
   }
   setGoalDate(p.id, null)
+  record({ action: 'deleted', name: p.name })
   deleteOpen.value = false
   await navigateTo('/pockets', { replace: true })
 }
@@ -311,7 +313,7 @@ const actionCls
       <button
         type="button"
         aria-haspopup="dialog"
-        class="flex h-11.5 w-full items-center justify-center gap-2 rounded-[10px] border border-[#b3261e]/60 bg-white text-[12px] font-bold text-[#b3261e] hover:bg-[#fdecea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b3261e] active:scale-[0.99] lg:mx-auto lg:max-w-69.25 lg:text-sm"
+        class="flex h-11.5 w-full items-center justify-center gap-2 rounded-[10px] border border-[#b3261e]/60 bg-white text-[12px] font-bold text-[#b3261e] hover:bg-[#fdecea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b3261e] lg:mx-auto lg:max-w-69.25 lg:text-sm"
         @click="openDelete"
       >
         <UIcon
@@ -365,7 +367,7 @@ const actionCls
             type="button"
             :disabled="deleting"
             :aria-busy="deleting"
-            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#b3261e] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b3261e] active:scale-[0.99] disabled:opacity-60 lg:text-sm"
+            class="flex h-11.5 items-center justify-center rounded-[10px] bg-[#b3261e] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b3261e] disabled:opacity-60 lg:text-sm"
             @click="confirmDelete"
           >
             {{ deleting ? 'Deleting…' : 'Delete pocket' }}

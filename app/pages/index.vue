@@ -13,6 +13,7 @@ const overview = useOverview()
       Home
     </h1>
     <FeaturesGreetingBar :name="auth.user?.name ?? 'User'" />
+    <FeaturesReminderBanners />
 
     <div class="lg:mt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
       <div>

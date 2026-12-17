@@ -107,3 +107,61 @@ body {
     transform: none;
   }
 }
+
+/* ---- One interaction style for the whole app ----
+   Calm and quick, never bouncy: a 160ms ease-out change of colour, background, shadow and
+   transform only. Hover is a slight tint, press is a tiny scale-down (0.98), keyboard focus keeps
+   the brand-700 outline, and disabled things get none of it. Written once here so a button, link
+   row, tab, chip, toggle, tile or nav item does not repeat long class strings. Anything with its
+   own utilities (hover:..., transition-...) wins, because utilities load after these layers.
+   The notification bell and its panel are approved as they are, so they are left out. */
+@layer base {
+  :where(button, a[href], [role="button"], [role="tab"], [role="switch"], summary, select, label[for], input[type="checkbox"], input[type="radio"]):not([data-testid="notification-bell"], #notification-panel, #notification-panel *) {
+    cursor: pointer;
+  }
+  :where(button:disabled, [aria-disabled="true"], select:disabled, input:disabled) {
+    cursor: not-allowed;
+  }
+
+  /* Keyboard focus: the same brand ring on everything that can take focus */
+  :where(a[href], button, [role="button"], [role="tab"], [role="switch"], summary, select, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--color-brand-700);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button, a[href], [role="button"], [role="tab"], [role="switch"], summary):not([data-testid="notification-bell"], #notification-panel, #notification-panel *) {
+      transition-property: color, background-color, border-color, box-shadow, transform, translate, scale, filter, opacity;
+      transition-duration: 160ms;
+      transition-timing-function: ease-out;
+    }
+    :where(button:not(:disabled), a[href], [role="button"]:not([aria-disabled="true"]), [role="tab"], [role="switch"]:not(:disabled)):not([data-testid="notification-bell"], #notification-panel, #notification-panel *):active {
+      scale: 0.98;
+    }
+  }
+
+  /* A hover tint for controls that do not set their own */
+  @media (hover: hover) {
+    :where(button:not(:disabled), a[href], [role="button"]):not([data-testid="notification-bell"], #notification-panel, #notification-panel *):hover {
+      filter: brightness(0.97);
+    }
+  }
+}
+
+@layer components {
+  /* A white card that is one big tap target (admin tools, notification and pocket rows):
+     a small shadow lift on hover, a hair of press */
+  .tap-card {
+    box-shadow: 0 1px 2px rgb(11 21 59 / 0.04);
+  }
+  @media (hover: hover) {
+    .tap-card:hover {
+      box-shadow: 0 6px 16px rgb(11 21 59 / 0.1);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tap-card {
+      transition: box-shadow 160ms ease-out, scale 160ms ease-out, background-color 160ms ease-out;
+    }
+  }
+}

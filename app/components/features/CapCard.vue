@@ -195,7 +195,7 @@ const primaryCls
   <div
     v-if="state !== 'none'"
     :role="state === 'blocked' ? 'alert' : 'status'"
-    class="mx-5 -mt-3.5 flex items-center gap-3.5 rounded-b-[15px] rounded-t-[4px] py-3.5 pl-5.5 pr-4 lg:mx-0 lg:mt-3 lg:rounded-[15px]"
+    class="mt-4 flex items-center gap-3.5 rounded-[15px] py-3.5 pl-5.5 pr-4 lg:mt-3"
     :class="state === 'blocked' ? 'bg-[#fdecea] text-[#7a1a12]' : 'bg-[#fff4db] text-[#6b4300]'"
   >
     <UIcon

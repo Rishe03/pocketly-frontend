@@ -29,7 +29,8 @@ const locked = computed(() => lockLeft.value > 0)
 
 const { pin: code, pressed, addDigit, deleteDigit, reset } = usePinInput({
   length: OTP_LENGTH,
-  disabled: () => loading.value || sending.value || locked.value,
+  // Typing stays open while the first code is on its way; only a re-send clears the boxes
+  disabled: () => loading.value || locked.value,
   onComplete: () => submit()
 })
 
@@ -47,6 +48,15 @@ watch(code, (v) => {
 
 async function requestCode(isResend = false) {
   if (sending.value || !props.mobile) return
+  // Coming back to this screen: the code already sent is still good, so do not send another
+  // (a second SMS would expire the first one)
+  if (!isResend) {
+    const age = otpAgeSeconds(props.mobile, props.purpose)
+    if (age !== null) {
+      resendLeft.value = Math.max(0, OTP_RESEND_SECONDS - age)
+      return
+    }
+  }
   sending.value = true
   if (isResend) {
     reset()
@@ -56,6 +66,7 @@ async function requestCode(isResend = false) {
   sending.value = false
 
   if (result.ok) {
+    noteOtpSent(props.mobile, props.purpose)
     resendLeft.value = result.cooldownSeconds || OTP_RESEND_SECONDS
     devCode.value = result.devCode ?? ''
     noSms.value = !!result.noSms
@@ -65,12 +76,17 @@ async function requestCode(isResend = false) {
 
   if ('retryAfterSeconds' in result && result.retryAfterSeconds) {
     resendLeft.value = result.retryAfterSeconds
+    // Opening the screen right after a send: a code is already on its way, so this is not an error
+    if (!isResend) {
+      say('A code was sent a moment ago. Check your messages.')
+      return
+    }
   }
   say(result.message, true)
 }
 
 async function submit() {
-  if (loading.value || sending.value || locked.value) return
+  if (loading.value || locked.value) return
   if (!isOtpShape(code.value)) {
     say(`Enter the ${OTP_LENGTH}-digit code.`, true)
     return
@@ -78,6 +94,7 @@ async function submit() {
   loading.value = true
   const result = await auth.verifyOtp(props.mobile, code.value, props.purpose)
   if (result.ok) {
+    forgetOtpSent(props.mobile, props.purpose) // the code is single-use now
     say('Code accepted.')
     emit('verified', result.token, code.value)
     return // the page moves on; keep the keypad disabled
@@ -88,6 +105,7 @@ async function submit() {
     lockLeft.value = result.retryAfterSeconds
     say('', true)
   } else {
+    if (/expired|not requested/i.test(result.message)) forgetOtpSent(props.mobile, props.purpose)
     say(result.message, true)
   }
 }
@@ -183,7 +201,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
     <div class="mt-6 px-8.75">
       <FeaturesPinKeypad
-        :disabled="locked || loading || sending"
+        :disabled="locked || loading"
         :pressed="pressed"
         @digit="addDigit"
         @delete="deleteDigit"
@@ -193,9 +211,9 @@ onBeforeUnmount(() => clearInterval(timer))
     <div class="mt-auto px-14.5 pb-12 pt-8 lg:mt-0 lg:pb-0 lg:pt-8">
       <button
         type="button"
-        :disabled="loading || sending || locked"
+        :disabled="loading || locked"
         :aria-busy="loading"
-        class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 lg:h-12 lg:text-sm"
+        class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-60 lg:h-12 lg:text-sm"
         @click="submit"
       >
         {{ loading ? 'Checking…' : 'Verify code' }}

@@ -74,10 +74,10 @@ const sections = computed(() => [
 
 <template>
   <div>
-    <h1 class="text-[18px] font-bold text-[#0a0a0a]">
+    <h1 class="text-[18px] font-bold text-[#0a0a0a] lg:text-[32px] lg:font-semibold lg:text-brand-900">
       Hello, {{ auth.user?.name?.split(' ')[0] || 'Admin' }}
     </h1>
-    <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+    <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
       You are logged in as an admin. You can use the cashier tools too.
     </p>
 
@@ -89,7 +89,7 @@ const sections = computed(() => [
     >
       <h2
         :id="section.id"
-        class="text-[12px] font-bold uppercase tracking-[0.5px] text-[#4a5b73]"
+        class="text-[12px] font-bold uppercase tracking-[0.5px] text-[#4a5b73] lg:text-sm"
       >
         {{ section.title }}
       </h2>
@@ -100,9 +100,9 @@ const sections = computed(() => [
         >
           <NuxtLink
             :to="tool.to"
-            class="flex h-full items-start gap-3 rounded-[20px] bg-white p-4 hover:bg-[#f7f9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            class="tap-card flex h-full items-start gap-3 rounded-[20px] bg-white p-4 hover:bg-[#f7f9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:p-6"
           >
-            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-[#dde7f2] text-brand-700">
+            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-[#dde7f2] text-brand-700 lg:size-12">
               <UIcon
                 :name="tool.icon"
                 class="size-5"
@@ -110,8 +110,8 @@ const sections = computed(() => [
               />
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block text-[14px] font-bold text-[#0a0a0a]">{{ tool.title }}</span>
-              <span class="mt-0.5 block text-[11px] text-[#4a5b73]">{{ tool.text }}</span>
+              <span class="block text-[14px] font-bold text-[#0a0a0a] lg:text-base">{{ tool.title }}</span>
+              <span class="mt-0.5 block text-[11px] text-[#4a5b73] lg:text-sm">{{ tool.text }}</span>
             </span>
             <UIcon
               name="i-lucide-chevron-right"

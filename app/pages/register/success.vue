@@ -43,14 +43,14 @@ const steps = computed(() => [
   },
   {
     icon: 'i-lucide-piggy-bank',
-    title: 'Create your first goal packet',
+    title: 'Create your first goal pocket',
     text: 'Such as tuition, laptop, emergency fund',
     to: '/pockets'
   },
   {
     icon: 'i-lucide-trending-up',
     title: 'Review your daily spending cap',
-    text: registration.dailyCap === null ? 'Starts at ₱500' : `Currently ${capText.value}`,
+    text: registration.dailyCap === null ? 'No cap for now' : `Currently ${capText.value}`,
     to: '/settings'
   }
 ])
@@ -153,12 +153,12 @@ async function goHome() {
             Daily spending cap
           </dt>
           <dd class="text-[10px] font-bold text-brand-900 lg:text-xs">
-            ₱0.00
+            {{ capText }}
           </dd>
         </div>
         <div class="flex h-[38.5px] items-center justify-between">
           <dt class="font-medium text-black/50">
-            Goal Packets
+            Goal Pockets
           </dt>
           <dd class="font-bold text-black">
             None yet
@@ -213,7 +213,7 @@ async function goHome() {
           type="button"
           :disabled="busy"
           :aria-busy="busy"
-          class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:scale-[0.99] lg:h-12 lg:text-sm"
+          class="flex h-11.5 w-full items-center justify-center rounded-[10px] bg-[linear-gradient(90deg,#0b153b_0%,#153a6e_66.346%)] text-[12px] font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:h-12 lg:text-sm"
           @click="goHome"
         >
           Go to Home

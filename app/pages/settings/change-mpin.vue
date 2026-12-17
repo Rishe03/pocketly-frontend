@@ -2,7 +2,7 @@
 import { useAuthStore } from '~/stores/auth'
 import { WRONG_MPIN } from '~/services/httpApi'
 
-definePageMeta({ layout: 'focus' })
+definePageMeta({ layout: 'settings' })
 
 const auth = useAuthStore()
 const { isWeakMpin } = useValidation()
@@ -70,6 +70,7 @@ async function onComplete(pin: string) {
   <FeaturesMpinPrompt
     v-if="stage !== 'done'"
     ref="prompt"
+    class="lg:mx-auto lg:w-full lg:max-w-120 lg:rounded-[25px] lg:bg-white lg:pb-10"
     title="Change MPIN"
     back-to="/settings"
     back-label="Back to Settings"
@@ -84,7 +85,7 @@ async function onComplete(pin: string) {
 
   <div
     v-else
-    class="flex flex-1 flex-col"
+    class="flex flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-120 lg:rounded-[25px] lg:bg-white lg:pb-10"
   >
     <FeaturesScreenHeader
       title="Change MPIN"

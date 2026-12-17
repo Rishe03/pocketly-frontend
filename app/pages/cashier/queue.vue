@@ -45,16 +45,16 @@ const plural = (n: number) => `${n} expired ${n === 1 ? 'slip' : 'slips'}`
   <div>
     <div class="flex items-start gap-2.5">
       <div class="min-w-0 flex-1">
-        <h1 class="text-[18px] font-bold text-[#0a0a0a]">
+        <h1 class="text-[18px] font-bold text-[#0a0a0a] lg:text-[32px] lg:font-semibold lg:text-brand-900">
           Pending slips
         </h1>
-        <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+        <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
           Slips waiting for a cashier. They expire 24 hours after they are made.
         </p>
       </div>
       <button
         type="button"
-        class="flex h-8.5 shrink-0 items-center gap-1.5 rounded-full bg-[#dde7f2] px-3 text-[11px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60"
+        class="flex h-8.5 shrink-0 items-center gap-1.5 rounded-full bg-[#dde7f2] px-3 text-[11px] font-bold text-[#123a63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 lg:text-sm"
         :disabled="loading"
         :aria-busy="loading"
         @click="load"
@@ -77,7 +77,7 @@ const plural = (n: number) => `${n} expired ${n === 1 ? 'slip' : 'slips'}`
         <label
           v-for="f in filters"
           :key="f.value"
-          class="flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[11px] font-semibold has-focus-visible:outline-2s-[:focus-visible]:outline-offset-2 has-focus-visible:outline-brand-700"
+          class="flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[11px] font-semibold has-focus-visible:outline-2s-[:focus-visible]:outline-offset-2 has-focus-visible:outline-brand-700 lg:text-sm"
           :class="filter === f.value ? 'bg-brand-700 text-white' : 'bg-white text-[#123a63]'"
         >
           <input
@@ -98,7 +98,7 @@ const plural = (n: number) => `${n} expired ${n === 1 ? 'slip' : 'slips'}`
 
     <div
       v-if="cashier.expiredInQueue.length || justCleared.length"
-      class="mt-3 flex items-center gap-2.5 rounded-[12px] bg-white px-3.5 py-2.5 text-[11px] text-[#4a5b73]"
+      class="mt-3 flex items-center gap-2.5 rounded-[12px] bg-white px-3.5 py-2.5 text-[11px] text-[#4a5b73] lg:text-sm"
     >
       <p
         class="min-w-0 flex-1"
@@ -137,7 +137,7 @@ const plural = (n: number) => `${n} expired ${n === 1 ? 'slip' : 'slips'}`
     <p
       v-if="error"
       role="alert"
-      class="mt-3.5 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12]"
+      class="mt-3.5 rounded-[10px] bg-[#fdecea] px-3.5 py-2.5 text-[11px] font-medium text-[#7a1a12] lg:text-sm"
     >
       {{ error }}
     </p>
@@ -145,7 +145,7 @@ const plural = (n: number) => `${n} expired ${n === 1 ? 'slip' : 'slips'}`
     <p
       v-else-if="loading && !cashier.queueLoaded"
       role="status"
-      class="mt-6 text-center text-[11px] text-[#4a5b73]"
+      class="mt-6 text-center text-[11px] text-[#4a5b73] lg:text-sm"
     >
       Loading slips…
     </p>
@@ -159,10 +159,10 @@ const plural = (n: number) => `${n} expired ${n === 1 ? 'slip' : 'slips'}`
         class="mx-auto size-7 text-[#1d6b45]"
         aria-hidden="true"
       />
-      <p class="mt-1.5 text-[13px] font-bold text-[#0a0a0a]">
+      <p class="mt-1.5 text-[13px] font-bold text-[#0a0a0a] lg:text-sm">
         No pending slips
       </p>
-      <p class="mt-0.5 text-[11px] text-[#4a5b73]">
+      <p class="mt-0.5 text-[11px] text-[#4a5b73] lg:text-sm">
         New requests appear here after you refresh.
       </p>
     </div>
@@ -191,17 +191,17 @@ const plural = (n: number) => `${n} expired ${n === 1 ? 'slip' : 'slips'}`
             />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-mono text-[12px] font-semibold text-brand-900">{{ slip.reference }}</span>
-            <span class="block truncate text-[10px] text-[#4a5b73]">
+            <span class="block truncate font-mono text-[12px] font-semibold text-brand-900 lg:text-sm">{{ slip.reference }}</span>
+            <span class="block truncate text-[10px] text-[#4a5b73] lg:text-xs">
               {{ slip.type === 'cash-in' ? 'Cash-in' : 'Cash-out' }}<template v-if="slip.customerName"> · {{ slip.customerName }}</template>
               <template v-if="slip.createdAt"> · {{ formatDateTime(slip.createdAt) }}</template>
             </span>
           </span>
           <span class="shrink-0 text-right">
-            <span class="block text-[13px] font-bold text-[#0a0a0a]">{{ formatPesoExact(slip.amount) }}</span>
+            <span class="block text-[13px] font-bold text-[#0a0a0a] lg:text-sm">{{ formatPesoExact(slip.amount) }}</span>
             <span
               v-if="isPastExpiry(slip)"
-              class="block text-[10px] font-semibold text-[#7a1a12]"
+              class="block text-[10px] font-semibold text-[#7a1a12] lg:text-xs"
             >Expired</span>
           </span>
           <UIcon

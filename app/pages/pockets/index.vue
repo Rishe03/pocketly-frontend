@@ -17,6 +17,7 @@ function openAllocate(pocketId?: string) {
 <template>
   <div class="mx-auto w-full max-w-6xl pb-6 lg:px-10 lg:py-8">
     <FeaturesGreetingBar :name="auth.user?.name ?? 'User'" />
+    <FeaturesReminderBanners />
 
     <div class="flex items-start justify-between pl-8 pr-9.25 pt-6 lg:px-0 lg:pt-8">
       <div>
