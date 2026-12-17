@@ -119,7 +119,7 @@ npm install
 The app connects to the production backend by default. To use another backend, copy `.env.example` to `.env` and set:
 
 ```bash
-NUXT_PUBLIC_API_BASE=https://pocketly-backend-production.up.railway.app/api
+NUXT_PUBLIC_API_BASE=http://localhost:3000/api
 ```
 
 Run it:
